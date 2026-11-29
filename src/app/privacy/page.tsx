@@ -16,7 +16,7 @@ export default function PrivacyPage() {
 
       <h2>What we collect</h2>
       <ul>
-        <li>Your email address (to sign you in). If you use Google, we only get your email and name from Google.</li>
+        <li>Your Google account email address (to sign you in). From Google we only get your email, name and profile picture link, never your password or contacts.</li>
         <li>Your full name, so staff can match you with the gym logbook.</li>
         <li>An optional nickname, and whether you want it shown on the gym TV.</li>
         <li>Your check-ins (date and time) and the XP, streak and level worked out from them.</li>

@@ -16,8 +16,8 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 - Next.js (App Router, TypeScript) as one installable PWA. This Next.js
   version differs from older training data: read `node_modules/next/dist/docs/`
   before using an API you are unsure of (see AGENTS.md).
-- Supabase Free: Postgres, Auth (email magic link + Google; no SMS, it costs
-  money), Realtime, cron.
+- Supabase Free: Postgres, Auth (Google sign-in only, owner's choice
+  2026-11-29; no email links, no SMS), Realtime, cron.
 - Vercel Hobby for hosting and PR previews. Hobby is non-commercial; move to
   Netlify or Cloudflare Pages if the gym ever pays.
 - Vitest for unit tests. No paid services, no analytics SDKs.
@@ -26,10 +26,10 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 
 | Route    | Who            | Purpose |
 |----------|----------------|---------|
-| `/`      | members        | Sign in, Scan to check in, "2 of 3 this week", streak, XP, level, nickname, TV opt-in |
+| `/`      | members        | Sign in (Google), Scan to check in, "2 of 3 this week", streak, XP, level, nickname, TV opt-in |
 | `/tv`    | display account| Rotating 30 s QR, welcome banner (opt-in), today's count, monthly goal bar, top streaks |
 | `/admin` | staff / admin  | Approve sign-ups, deactivate, manual check-in, void check-in, monthly goal, closure weeks |
-| `/login` | anyone         | Email link or code, or Google |
+| `/login` | anyone         | Continue with Google |
 | `/profile` | members      | Nickname, TV opt-in, sign out, delete account |
 | `/privacy` | anyone       | Privacy notice (RA 10173) |
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
@@ -87,10 +87,10 @@ plan doc in the same PR.
 
 ## Auth
 
-- Email magic link / code and Google, via `@supabase/ssr` with httpOnly
-  cookies. `src/proxy.ts` refreshes the session; `getViewer()` in
-  `src/lib/auth.ts` says who is looking. Both links land on `/auth/callback`
-  (`code` or `token_hash`); `next` goes through `safeNextPath`.
+- Google sign-in only (the Email provider is turned off in Supabase), via
+  `@supabase/ssr` with httpOnly cookies. `src/proxy.ts` refreshes the
+  session; `getViewer()` in `src/lib/auth.ts` says who is looking. Google
+  returns to `/auth/callback?code=` (PKCE); `next` goes through `safeNextPath`.
 - Every Server Action re-checks the session; the database checks again.
 - Sign-up = sign in + Join form (full name, optional nickname, TV opt-in,
   privacy consent with `PRIVACY_NOTICE_VERSION`). New members are `pending`.

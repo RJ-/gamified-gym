@@ -12,8 +12,8 @@ export default function LoginPage() {
       <p className="eyebrow">{APP_NAME}</p>
       <h1>Sign in</h1>
       <p className="muted">
-        No password needed. New here? Signing in creates your account, then the front desk
-        approves it once.
+        Sign in with your Google account. New here? Signing in creates your account, then the
+        front desk approves it once.
       </p>
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <LoginForm />

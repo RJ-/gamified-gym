@@ -34,23 +34,6 @@ export function checkNickname(input: unknown): Checked<string | null> {
   return { ok: true, value };
 }
 
-export function checkEmail(input: unknown): Checked<string> {
-  const value = String(input ?? "").trim().toLowerCase();
-  if (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    return { ok: false, error: "Please enter a valid email address." };
-  }
-  return { ok: true, value };
-}
-
-/** The 6 to 8 digit code from the sign-in email. */
-export function checkOtpCode(input: unknown): Checked<string> {
-  const value = String(input ?? "").replace(/\s/g, "");
-  if (!/^\d{6,8}$/.test(value)) {
-    return { ok: false, error: "Enter the code from the email (numbers only)." };
-  }
-  return { ok: true, value };
-}
-
 /**
  * Where to send someone after sign-in. Only same-site paths are allowed, so a
  * crafted link can't bounce a member to another website (open redirect).

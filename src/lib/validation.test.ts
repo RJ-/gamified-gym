@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  checkEmail,
-  checkFullName,
-  checkNickname,
-  checkOtpCode,
-  safeNextPath,
-} from "./validation";
+import { checkFullName, checkNickname, safeNextPath } from "./validation";
 
 describe("safeNextPath", () => {
   it.each([
@@ -48,17 +42,5 @@ describe("checkFullName", () => {
   });
   it("rejects names over 80 characters", () => {
     expect(checkFullName("a".repeat(81)).ok).toBe(false);
-  });
-});
-
-describe("checkEmail / checkOtpCode", () => {
-  it("normalises emails", () => {
-    expect(checkEmail(" Jay@Example.COM ")).toEqual({ ok: true, value: "jay@example.com" });
-    expect(checkEmail("not-an-email").ok).toBe(false);
-  });
-  it("accepts 6 to 8 digit codes", () => {
-    expect(checkOtpCode("123 456")).toEqual({ ok: true, value: "123456" });
-    expect(checkOtpCode("12345").ok).toBe(false);
-    expect(checkOtpCode("abcdef").ok).toBe(false);
   });
 });

@@ -35,7 +35,7 @@ See [CLAUDE.md](CLAUDE.md) for the rules, stack and 8-week plan.
 Open `https://<your-app>.vercel.app/api/health`. You should see
 `{"ok":true,"supabase":"connected"}`. If not, the `hint` says what's missing.
 
-## Week 2 setup: sign-in and staff approval (about 30 minutes)
+## Week 2 setup: Google sign-in and staff approval (about 20 minutes)
 
 Do these in order. Nothing here goes in chat or in the repo; it all lives in
 the Supabase, Google and Vercel dashboards.
@@ -55,51 +55,38 @@ Supabase **Authentication > URL Configuration**:
   - `https://gamified-gym-*-parsu.vercel.app/**` (PR previews)
   - `http://localhost:3000/**`
 
-### C. Sign-in emails
-
-1. Supabase's built-in email sender only delivers to your own Supabase team
-   and only a few per hour, so members won't get links until you add your own
-   sender. Free option: a Gmail account with an **app password** (Google
-   Account > Security > 2-Step Verification > App passwords), about 500
-   emails a day. In Supabase **Authentication > Emails > SMTP Settings**, turn
-   on custom SMTP: host `smtp.gmail.com`, port `465`, username = the Gmail
-   address, password = the app password, sender name = the gym's name.
-2. Then in **Authentication > Rate Limits**, set emails per hour to about 60.
-3. In **Authentication > Emails > Templates**, replace the body of both
-   **Magic Link** and **Confirm signup** with the template below. Its link
-   works even when the email app opens it in a different browser, and the code
-   lets members type it into the app instead.
-
-```html
-<h2>Sign in to the gym app</h2>
-<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email">Tap here to sign in</a></p>
-<p>Or type this code in the app: <strong>{{ .Token }}</strong></p>
-<p>If you didn't ask for this, you can ignore this email.</p>
-```
-
-### D. Google sign-in
+### C. Google sign-in
 
 1. In [Google Cloud Console](https://console.cloud.google.com): create a
-   project, then **APIs & Services > OAuth consent screen**: External, app
-   name = the gym's name, your email as support contact. Under **Audience**,
-   click **Publish app** (in "Testing" mode only 100 listed test users can
-   sign in).
-2. **APIs & Services > Credentials > Create credentials > OAuth client ID**,
-   type **Web application**. Under **Authorized redirect URIs** add
-   `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase shows
-   this exact URL on its Google provider page).
+   project, then **Google Auth Platform** (or **APIs & Services > OAuth
+   consent screen**): External, app name = the gym's name, your email as
+   support contact. Scopes: only the defaults (`email`, `profile`, `openid`).
+   Under **Audience**, click **Publish app**. In "Testing" mode only 100
+   listed test users can sign in. With only those basic scopes Google doesn't
+   need a review.
+2. **Clients > Create client** (or **Credentials > Create credentials >
+   OAuth client ID**), type **Web application**. Under **Authorized redirect
+   URIs** add `https://<your-project-ref>.supabase.co/auth/v1/callback`
+   (Supabase shows this exact URL on its Google provider page).
 3. Copy the Client ID and Client secret into Supabase **Authentication >
    Sign In / Providers > Google**, and enable it.
 
+### D. Turn off email sign-in
+
+Supabase **Authentication > Sign In / Providers > Email**: turn **off**
+"Enable Email provider". The app has no email form, but with the provider on,
+anyone could still create an account through Supabase's API with an email
+address. Leave phone and the other providers off too.
+
 ### E. Make yourself the admin
 
-1. Open the app, sign in, and fill in the Join form.
+1. Open the app, tap **Continue with Google**, and fill in the Join form.
 2. In Supabase **SQL Editor**, run (with your email):
 
 ```sql
 update public.members
 set role = 'admin', status = 'active', approved_at = now()
-where id = (select id from auth.users where email = 'you@example.com');
+where id = (select id from auth.users where email = 'your-google-email@gmail.com');
 ```
 
 3. Open `/admin`. You can approve members, deactivate them, and make
