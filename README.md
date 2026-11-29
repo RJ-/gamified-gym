@@ -35,6 +35,68 @@ See [CLAUDE.md](CLAUDE.md) for the rules, stack and 8-week plan.
 Open `https://<your-app>.vercel.app/api/health`. You should see
 `{"ok":true,"supabase":"connected"}`. If not, the `hint` says what's missing.
 
+## Week 2 setup: Google sign-in and staff approval (about 20 minutes)
+
+Do these in order. Nothing here goes in chat or in the repo; it all lives in
+the Supabase, Google and Vercel dashboards.
+
+### A. Database
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261126000000_sign_up_approval_rls.sql`.
+
+### B. Sign-in return links
+
+Supabase **Authentication > URL Configuration**:
+
+- **Site URL**: `https://gamified-gym.vercel.app`
+- **Redirect URLs** (add all three):
+  - `https://gamified-gym.vercel.app/**`
+  - `https://gamified-gym-*-parsu.vercel.app/**` (PR previews)
+  - `http://localhost:3000/**`
+
+### C. Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com): create a
+   project, then **Google Auth Platform** (or **APIs & Services > OAuth
+   consent screen**): External, app name = the gym's name, your email as
+   support contact. Scopes: only the defaults (`email`, `profile`, `openid`).
+   Under **Audience**, click **Publish app**. In "Testing" mode only 100
+   listed test users can sign in. With only those basic scopes Google doesn't
+   need a review.
+2. **Clients > Create client** (or **Credentials > Create credentials >
+   OAuth client ID**), type **Web application**. Under **Authorized redirect
+   URIs** add `https://<your-project-ref>.supabase.co/auth/v1/callback`
+   (Supabase shows this exact URL on its Google provider page).
+3. Copy the Client ID and Client secret into Supabase **Authentication >
+   Sign In / Providers > Google**, and enable it.
+
+### D. Turn off email sign-in
+
+Supabase **Authentication > Sign In / Providers > Email**: turn **off**
+"Enable Email provider". The app has no email form, but with the provider on,
+anyone could still create an account through Supabase's API with an email
+address. Leave phone and the other providers off too.
+
+### E. Make yourself the admin
+
+1. Open the app, tap **Continue with Google**, and fill in the Join form.
+2. In Supabase **SQL Editor**, run (with your email):
+
+```sql
+update public.members
+set role = 'admin', status = 'active', approved_at = now()
+where id = (select id from auth.users where email = 'your-google-email@gmail.com');
+```
+
+3. Open `/admin`. You can approve members, deactivate them, and make
+   front-desk staff (they then use `/admin` from their own phone).
+
+### F. Vercel
+
+- **Settings > Git > Production Branch** must be `main`.
+- `vercel.json` runs the server in Singapore (`sin1`), next to the database.
+
 ## Local development (optional)
 
 ```bash
@@ -48,4 +110,5 @@ npm test                     # rules engine tests
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` run on
 every pull request in GitHub Actions, plus a job that applies the migrations
-to a throwaway Postgres and runs `supabase/tests/schema_rules.sql`.
+to a throwaway Postgres and runs `supabase/tests/schema_rules.sql` and
+`supabase/tests/rls_policies.sql` (who can read and write what).
