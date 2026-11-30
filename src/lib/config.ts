@@ -6,9 +6,25 @@ export const APP_NAME = "Gamified Gym";
  * data); they come from Vercel / .env.local, never from the repo.
  */
 export function supabasePublicEnv(): { url: string; anonKey: string } | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = supabaseOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   return url && anonKey ? { url, anonKey } : null;
+}
+
+/**
+ * The project address only, e.g. https://abc.supabase.co. Forgives a pasted
+ * "/rest/v1", a trailing slash or spaces, which otherwise send Google sign-in
+ * to a Supabase page that answers "No API key found in request".
+ */
+export function supabaseOrigin(raw: string | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
