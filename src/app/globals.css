@@ -312,3 +312,101 @@ details summary {
 .prose ul {
   padding-left: 20px;
 }
+
+/* Scan to check in */
+.scanner-video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: #000;
+  display: block;
+}
+
+.result {
+  border-width: 2px;
+}
+
+.result-good {
+  border-color: var(--good);
+}
+
+.result-bad {
+  border-color: #f87171;
+}
+
+.result-saved {
+  border-color: var(--accent);
+}
+
+.badge-good {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--good);
+}
+
+.manual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.manual select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  font-size: 15px;
+}
+
+/* Member home: this week, Monday to Sunday */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-day .dot {
+  width: 30px;
+  height: 30px;
+}
+
+.week-day.done .dot {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.week-day.today {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.week-day.today:not(.done) .dot {
+  border-color: var(--accent);
+}
+
+.week-day.future .dot {
+  border-style: dashed;
+}
+
+.list li.xp-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.xp-plus {
+  color: var(--good);
+}

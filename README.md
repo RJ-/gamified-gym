@@ -97,6 +97,42 @@ where id = (select id from auth.users where email = 'your-google-email@gmail.com
 - **Settings > Git > Production Branch** must be `main`.
 - `vercel.json` runs the server in Singapore (`sin1`), next to the database.
 
+## Week 3 setup: TV check-in (about 10 minutes)
+
+### A. Database
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261204000000_tv_check_in.sql`.
+
+### B. A sign-in for the gym TV
+
+The TV needs its own account, so nobody at the TV can reach `/admin`.
+
+1. Make a free Google account for the gym TV (for example `yourgym.tv@gmail.com`).
+2. On the TV's browser, open the app, **Continue with Google** with that
+   account, and fill in the Join form (name: `Gym TV`).
+3. In Supabase **SQL Editor**, run (with the TV's email):
+
+```sql
+update public.members
+set role = 'display', status = 'active', approved_at = now()
+where id = (select id from auth.users where email = 'yourgym.tv@gmail.com');
+```
+
+4. Open `/tv` on the TV, make the browser full screen, and leave it on.
+   Staff and admin accounts can open `/tv` too, which is handy for testing.
+
+The TV needs internet once to start. After that it keeps drawing codes for
+the rest of the day and the next, even if the Wi-Fi drops.
+
+## Week 4 setup: weekly bonus (2 minutes)
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261205000000_weekly_bonus.sql`. It turns on Supabase
+Cron and schedules `weekly-bonus` for every Monday 00:05 Manila time. Check it
+under **Integrations > Cron > Jobs**. To grant bonuses right away (safe to
+repeat), run `select public.grant_weekly_bonuses();` in the SQL Editor.
+
 ## Local development (optional)
 
 ```bash

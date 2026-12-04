@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import type { Member } from "@/lib/auth";
-import { setMemberRole, setMemberStatus } from "./actions";
+import { manualCheckIn, setMemberRole, setMemberStatus } from "./actions";
+
+const MANUAL_REASONS = ["Phone dead or no data", "No smartphone", "Forgot to scan", "TV code not working"];
 
 type Row = Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "created_at">;
 
@@ -14,14 +16,19 @@ function joinedOn(iso: string) {
   });
 }
 
-function MemberRow({ m, myId, isAdmin }: { m: Row; myId: string; isAdmin: boolean }) {
+function MemberRow({ m, myId, isAdmin, inToday }: { m: Row; myId: string; isAdmin: boolean; inToday: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [reason, setReason] = useState(MANUAL_REASONS[0]);
   const run = (fn: () => Promise<{ ok: boolean; message: string } | null>) =>
     start(async () => {
       const res = await fn();
       setError(res && !res.ok ? res.message : "");
+      setNote(res && res.ok ? res.message : "");
     });
+  const canCheckIn = m.status === "active" && m.role !== "display";
 
   const isMe = m.id === myId;
   const canChange = !isMe && m.role !== "admin" && m.role !== "display" && (isAdmin || m.role === "member");
@@ -33,32 +40,61 @@ function MemberRow({ m, myId, isAdmin }: { m: Row; myId: string; isAdmin: boolea
         {m.nickname && <span className="muted"> · {m.nickname}</span>}
         {m.role !== "member" && <span className="badge">{m.role}</span>}
         {isMe && <span className="badge">you</span>}
+        {inToday && <span className="badge badge-good">in today</span>}
         <div className="muted small">Joined {joinedOn(m.created_at)}</div>
         {error && <div className="error small">{error}</div>}
+        {note && <div className="success small">{note}</div>}
+        {picking && (
+          <div className="manual">
+            <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason">
+              {MANUAL_REASONS.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+            <button
+              className="button small-button"
+              disabled={pending}
+              onClick={() => {
+                setPicking(false);
+                run(() => manualCheckIn(m.id, reason));
+              }}
+            >
+              Confirm check-in
+            </button>
+            <button className="link-button small" onClick={() => setPicking(false)}>
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
-      {canChange && (
+      {(canChange || canCheckIn) && (
         <div className="row-actions">
-          {m.status === "pending" && (
+          {canCheckIn && !picking && (
+            <button className="button small-button" disabled={pending} onClick={() => setPicking(true)}>
+              Check in
+            </button>
+          )}
+          {canChange && m.status === "pending" && (
             <button className="button small-button" disabled={pending} onClick={() => run(() => setMemberStatus(m.id, "active"))}>
               Approve
             </button>
           )}
-          {m.status === "pending" && (
+          {canChange && m.status === "pending" && (
             <button className="link-button small" disabled={pending} onClick={() => run(() => setMemberStatus(m.id, "deactivated"))}>
               Not a member
             </button>
           )}
-          {m.status === "active" && (
+          {canChange && m.status === "active" && (
             <button className="button button-secondary small-button" disabled={pending} onClick={() => run(() => setMemberStatus(m.id, "deactivated"))}>
               Deactivate
             </button>
           )}
-          {m.status === "deactivated" && (
+          {canChange && m.status === "deactivated" && (
             <button className="button button-secondary small-button" disabled={pending} onClick={() => run(() => setMemberStatus(m.id, "active"))}>
               Reactivate
             </button>
           )}
-          {isAdmin && m.status === "active" && (
+          {canChange && isAdmin && m.status === "active" && (
             <button
               className="link-button small"
               disabled={pending}
@@ -73,7 +109,19 @@ function MemberRow({ m, myId, isAdmin }: { m: Row; myId: string; isAdmin: boolea
   );
 }
 
-export function MemberList({ members, myId, isAdmin }: { members: Row[]; myId: string; isAdmin: boolean }) {
+export function MemberList({
+  members,
+  myId,
+  isAdmin,
+  inToday,
+}: {
+  members: Row[];
+  myId: string;
+  isAdmin: boolean;
+  /** ids of members with a counted check-in today */
+  inToday: string[];
+}) {
+  const today = new Set(inToday);
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const match = (m: Row) =>
@@ -94,7 +142,7 @@ export function MemberList({ members, myId, isAdmin }: { members: Row[]; myId: s
       ) : (
         <ul className="list">
           {rows.map((m) => (
-            <MemberRow key={m.id} m={m} myId={myId} isAdmin={isAdmin} />
+            <MemberRow key={m.id} m={m} myId={myId} isAdmin={isAdmin} inToday={today.has(m.id)} />
           ))}
         </ul>
       )}

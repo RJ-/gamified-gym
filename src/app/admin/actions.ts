@@ -49,3 +49,26 @@ export async function setMemberRole(
   refresh();
   return { ok: true, message: "" };
 }
+
+
+export async function manualCheckIn(memberId: string, reason: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.kind !== "signed_in" || !isStaff(viewer.member)) {
+    return { ok: false, message: "Staff only." };
+  }
+  const why = typeof reason === "string" ? reason.trim().slice(0, 120) : "";
+  if (!UUID_RE.test(memberId) || !why) {
+    return { ok: false, message: "Pick a reason first." };
+  }
+  const { data, error } = await viewer.supabase.rpc("manual_check_in", {
+    p_member_id: memberId,
+    p_reason: why,
+  });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  refresh();
+  const outcome = (data as { outcome?: string } | null)?.outcome;
+  return {
+    ok: true,
+    message: outcome === "counted" ? "Checked in." : "Already checked in today (saved, not counted twice).",
+  };
+}
