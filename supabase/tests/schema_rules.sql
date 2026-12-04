@@ -105,6 +105,28 @@ begin
   end if;
 end $$;
 
+-- The TV code formula matches the app (src/lib/checkin/code.test.ts).
+do $$
+begin
+  if public.tv_code_mac(
+       decode('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f', 'hex'),
+       59000000) <> 'c92ed3e7619f' then
+    raise exception 'tv_code_mac no longer matches the app''s test vector';
+  end if;
+  if public.tv_code_time(59000000) <> to_timestamp(1770000000) then
+    raise exception 'tv_code_time: a window is 30 seconds';
+  end if;
+end $$;
+
+-- A TV secret is exactly 32 bytes.
+do $$
+begin
+  insert into public.tv_day_secrets (gym_id, day_key, secret)
+  values ('00000000-0000-0000-0000-000000000001', '2000-01-01', '\x00');
+  raise exception 'EXPECTED FAILURE DID NOT HAPPEN: short TV secret';
+exception when check_violation then null;
+end $$;
+
 -- RLS is on for every table.
 do $$
 begin

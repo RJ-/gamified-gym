@@ -29,10 +29,13 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/`      | members        | Sign in (Google), Scan to check in, "2 of 3 this week", streak, XP, level, nickname, TV opt-in |
 | `/tv`    | display account| Rotating 30 s QR, welcome banner (opt-in), today's count, monthly goal bar, top streaks |
 | `/admin` | staff / admin  | Approve sign-ups, deactivate, manual check-in, void check-in, monthly goal, closure weeks |
+| `/c`     | members        | Where the TV's QR points (`/c#<code>`): a phone camera app opens it; sends or saves the scan |
 | `/login` | anyone         | Continue with Google |
 | `/profile` | members      | Nickname, TV opt-in, sign out, delete account |
 | `/privacy` | anyone       | Privacy notice (RA 10173) |
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
+| `/api/check-in` | members | POST a scanned code (`check_in_with_code`); used live and by the offline queue |
+| `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
 
 ## Gym constraints (from the owner)
 
@@ -71,7 +74,8 @@ plan doc in the same PR.
   whole gym for active staff/admin. The browser never writes tables directly:
   every write is a `security definer` function with `set search_path = ''`
   that checks the caller (`join_gym`, `update_my_profile`,
-  `set_member_status`, `set_member_role`, `delete_my_account`). anon gets no
+  `set_member_status`, `set_member_role`, `delete_my_account`,
+  `get_tv_secrets`, `check_in_with_code`, `manual_check_in`). anon gets no
   table or function access. New policies or functions need a test in
   `supabase/tests/rls_policies.sql`.
 - No service role key in the app. Server code uses the user's session
@@ -84,6 +88,21 @@ plan doc in the same PR.
   `supabase/tests/rls_policies.sql` checks access, on plain Postgres in CI
   (`supabase/tests/auth_stub.sql` fakes Supabase's roles and `auth.uid()`).
   Add a check for every new database rule.
+
+## TV check-in (week 3)
+
+- Code on the TV = `<window>.<mac>`: window = floor(unix s / 30), mac = first
+  12 hex of sha256(day secret || window). Same formula in
+  `src/lib/checkin/code.ts` and `tv_code_mac()`; a shared test vector pins both.
+- One random secret per gym per Manila day in `tv_day_secrets` (no grants;
+  only definer functions touch it). The TV fetches today + tomorrow and draws
+  codes offline.
+- Codes are accepted for 24 hours, so a scan saved offline lands on the day
+  of the visit (the code's time). Fresh codes use the server clock.
+- Every scan is saved in localStorage first (`src/lib/checkin/queue.ts`), then
+  sent with a `client_ref`; resending is a no-op. `public/sw.js` serves
+  `public/offline.html` (same queue format) when a page can't load.
+- A counted check-in writes +50 XP to `xp_ledger` (once per day, idempotent).
 
 ## Auth
 

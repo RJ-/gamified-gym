@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
+import { dayKey } from "@/lib/rules/time";
 import { MemberList } from "./member-list";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Admin` };
@@ -38,19 +39,35 @@ async function Admin() {
   }
 
   // RLS: active staff see every member of their own gym, nobody else's.
-  const { data, error } = await viewer.supabase
-    .from("members")
-    .select("id, full_name, nickname, role, status, created_at")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, todayRes] = await Promise.all([
+    viewer.supabase
+      .from("members")
+      .select("id, full_name, nickname, role, status, created_at")
+      .order("created_at", { ascending: false }),
+    viewer.supabase
+      .from("check_ins")
+      .select("member_id")
+      .eq("day_key", dayKey(new Date()))
+      .eq("counted", true)
+      .is("voided_at", null),
+  ]);
   if (error) return <div className="card error">Couldn&apos;t load members. Please refresh.</div>;
 
+  const inToday = (todayRes.data ?? []).map((r) => r.member_id as string);
   const rows = (data ?? []) as Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "created_at">[];
   return (
     <>
-      <MemberList members={rows} myId={viewer.userId} isAdmin={viewer.member?.role === "admin"} />
+      <p className="muted small">
+        {inToday.length} checked in today. No phone or data? Tap <b>Check in</b> next to the member.
+      </p>
+      <MemberList
+        members={rows}
+        myId={viewer.userId}
+        isAdmin={viewer.member?.role === "admin"}
+        inToday={inToday}
+      />
       <div className="card notice">
-        Coming next: manual check-in (week 3), void a check-in, monthly goal and closure weeks
-        (week 5).
+        Coming next: void a check-in, monthly goal and closure weeks (week 5).
       </div>
     </>
   );

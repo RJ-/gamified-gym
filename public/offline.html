@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>Gamified Gym · Offline</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f1115; color: #f3f4f6; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+  main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #9aa3b2; margin: 0 0 4px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 16px; }
+  .card { background: #181b22; border: 2px solid #2c313c; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .saved { border-color: #f5b83d; }
+  .bad { border-color: #f87171; }
+  .muted { color: #9aa3b2; }
+  a.button { display: block; text-align: center; padding: 16px; border-radius: 14px; background: #f5b83d; color: #1a1405; font-weight: 700; font-size: 18px; text-decoration: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Gamified Gym</p>
+  <h1 id="title">You're offline</h1>
+  <div class="card" id="box">
+    <strong id="head">No connection right now</strong>
+    <p id="body" class="muted" style="margin:4px 0 0">
+      To check in, scan the code on the gym TV with your phone camera. It is saved on
+      this phone and sends when you're back online.
+    </p>
+  </div>
+  <a class="button" id="go" href="/" hidden>I'm back online: open the app</a>
+</main>
+<script>
+  // Same key and format as src/lib/checkin/queue.ts. Keep them in step.
+  (function () {
+    var KEY = "gg.pendingScans.v1";
+    var CODE_RE = /^\d{1,12}\.[0-9a-f]{12}$/;
+    var hash = location.hash.slice(1);
+    var code = CODE_RE.test(hash) ? hash : null;
+
+    function uuid() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      var b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+      return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+    }
+
+    if (location.pathname === "/c") {
+      document.getElementById("title").textContent = "Check in";
+      var box = document.getElementById("box");
+      if (code) {
+        try {
+          var list = JSON.parse(localStorage.getItem(KEY) || "[]");
+          if (!Array.isArray(list)) list = [];
+          if (!list.some(function (p) { return p && p.code === code; })) {
+            list.push({ code: code, clientRef: uuid(), scannedAt: Date.now() });
+          }
+          localStorage.setItem(KEY, JSON.stringify(list));
+          box.className = "card saved";
+          document.getElementById("head").textContent = "Saved! No connection right now";
+          document.getElementById("body").textContent =
+            "Your check-in is saved on this phone and still counts for today. Open the app when you're back online to send it.";
+        } catch (e) {
+          box.className = "card bad";
+          document.getElementById("head").textContent = "Couldn't save your scan";
+          document.getElementById("body").textContent = "Ask the front desk to check you in.";
+        }
+        history.replaceState(null, "", "/c");
+      }
+    }
+
+    function showGo() { document.getElementById("go").hidden = false; }
+    if (navigator.onLine) showGo();
+    window.addEventListener("online", showGo);
+  })();
+</script>
+</body>
+</html>

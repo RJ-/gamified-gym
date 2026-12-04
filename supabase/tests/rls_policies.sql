@@ -186,6 +186,132 @@ select pg_temp.expect((select count(*) from public.members) = 1, 'deactivated st
 select pg_temp.expect_error($$ select public.set_member_status('bbbbbbbb-0000-0000-0000-000000000000', 'deactivated') $$,
   'deactivated staff use staff tools');
 
+-- TV check-in (week 3) ----------------------------------------------------------------
+-- T = the TV's display account. State here: A deactivated, B active member,
+-- S staff, D admin, O staff at another gym.
+reset role;
+insert into auth.users values ('cccccccc-0000-0000-0000-000000000000');
+insert into public.members
+  (id, gym_id, full_name, role, status, privacy_consent_at, privacy_notice_version)
+values ('cccccccc-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000001',
+        'Gym TV', 'display', 'active', now(), 't');
+
+select pg_temp.act_as(null);
+select pg_temp.expect_error($$ select * from public.get_tv_secrets() $$, 'anon fetches TV secrets');
+select pg_temp.expect_error($$ select public.check_in_with_code('1.aaaaaaaaaaaa', gen_random_uuid()) $$,
+  'anon checks in');
+
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select * from public.get_tv_secrets() $$, 'member fetches TV secrets');
+select pg_temp.expect_error($$ select * from public.tv_day_secrets $$, 'member reads TV secrets table');
+select pg_temp.expect_error($$ select public.tv_code_mac('\x00'::bytea, 1) $$, 'member calls the mac helper');
+select pg_temp.expect_error($$
+  select public.record_check_in(m, now(), 'qr', null, null, null) from public.members m where id = auth.uid()
+$$, 'member calls record_check_in directly');
+
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select count(*) = 2 and min(day_key) = (now() at time zone 'Asia/Manila')::date
+          and bool_and(length(secret) = 64)
+   from public.get_tv_secrets()),
+  'the TV gets today''s and tomorrow''s secrets');
+select pg_temp.expect((select count(*) from public.get_tv_secrets()) = 2,
+  'fetching again reuses the same secrets');
+select pg_temp.expect_error($$ select * from public.tv_day_secrets $$, 'TV reads the secrets table directly');
+select pg_temp.expect_error($$ select public.check_in_with_code('1.aaaaaaaaaaaa', gen_random_uuid()) $$,
+  'TV account checks in');
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect((select count(*) from public.get_tv_secrets()) = 2, 'admin can open the TV code too');
+
+-- Codes as the TV would draw them: now, 20 hours ago (saved offline), 25 hours
+-- ago (too old) and 10 minutes ahead (wrong clock).
+reset role;
+insert into public.tv_day_secrets (gym_id, day_key, secret)
+select '00000000-0000-0000-0000-000000000001', d::date, sha256(convert_to(d::text, 'UTF8'))
+from (values (now() - interval '20 hours'), (now() - interval '25 hours')) v (t),
+     lateral (select (t at time zone 'Asia/Manila')::date) x (d)
+on conflict do nothing;
+create function pg_temp.code_at(t timestamptz) returns text language sql as $$
+  select w || '.' || public.tv_code_mac(s.secret, w)
+  from (select floor(extract(epoch from t) / 30)::bigint) x (w)
+  join public.tv_day_secrets s
+    on s.gym_id = '00000000-0000-0000-0000-000000000001'
+   and s.day_key = (public.tv_code_time(w) at time zone 'Asia/Manila')::date
+$$;
+select pg_temp.code_at(now()) as code_now,
+       pg_temp.code_at(now() - interval '20 hours') as code_old,
+       pg_temp.code_at(now() - interval '25 hours') as code_expired,
+       floor(extract(epoch from now()) / 30)::bigint + 20 as w_future
+\gset
+
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect(public.check_in_with_code(:'code_now', '10000000-0000-0000-0000-000000000001') ->> 'outcome' = 'counted',
+  'a fresh TV code counts');
+select pg_temp.expect(public.check_in_with_code(:'code_now', '10000000-0000-0000-0000-000000000002') ->> 'outcome' = 'already_counted',
+  'a second scan the same day is saved but not counted');
+select pg_temp.expect(public.check_in_with_code(:'code_now', '10000000-0000-0000-0000-000000000001') ->> 'outcome' = 'counted',
+  'sending the same queued scan again changes nothing');
+select pg_temp.expect(
+  (select count(*) = 2 and count(*) filter (where counted) = 1 and bool_and(method = 'qr')
+   from public.check_ins where day_key = (now() at time zone 'Asia/Manila')::date),
+  'two rows today, one counted');
+select pg_temp.expect(
+  (select count(*) = 1 and sum(amount) = 50 from public.xp_ledger
+   where kind = 'check_in' and ref = ((now() at time zone 'Asia/Manila')::date)::text),
+  'a counted check-in earns +50 XP once');
+select pg_temp.expect(
+  public.check_in_with_code(:'code_old', '10000000-0000-0000-0000-000000000003') ->> 'outcome' = 'counted',
+  'a scan saved offline 20 hours ago counts');
+select pg_temp.expect(
+  (select checked_in_at = to_timestamp(split_part(:'code_old', '.', 1)::bigint * 30)
+       from public.check_ins where client_ref = '10000000-0000-0000-0000-000000000003'),
+  'and lands on the day of the visit');
+select pg_temp.expect(public.check_in_with_code(:'code_expired', gen_random_uuid()) ->> 'outcome' = 'expired',
+  'a code older than 24 hours is refused');
+select pg_temp.expect(
+  public.check_in_with_code(:'w_future' || '.' || '000000000000', gen_random_uuid()) ->> 'outcome' = 'invalid_code',
+  'a code from the future is refused');
+select pg_temp.expect(
+  public.check_in_with_code(split_part(:'code_now', '.', 1) || '.000000000000', gen_random_uuid()) ->> 'outcome' = 'invalid_code',
+  'a made-up code is refused');
+select pg_temp.expect(public.check_in_with_code('hello', gen_random_uuid()) ->> 'outcome' = 'invalid_code',
+  'garbage is refused');
+select pg_temp.expect_error($$ select public.check_in_with_code('1.aaaaaaaaaaaa', null) $$, 'scan without an id');
+
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect_error(format('select public.check_in_with_code(%L, %L)', :'code_now', '10000000-0000-0000-0000-000000000001'),
+  'reusing another member''s scan id');
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000000');
+select pg_temp.expect(public.check_in_with_code(:'code_now', gen_random_uuid()) ->> 'outcome' = 'not_active',
+  'a deactivated member can''t check in');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select pg_temp.expect(public.check_in_with_code(:'code_now', gen_random_uuid()) ->> 'outcome' = 'invalid_code',
+  'a code from another gym''s TV is refused');
+
+-- Manual check-in by staff
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.manual_check_in(auth.uid(), 'forgot phone') $$,
+  'member checks themselves in manually');
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', '  ') $$,
+  'manual check-in without a reason');
+select pg_temp.expect_error($$ select public.manual_check_in('aaaaaaaa-0000-0000-0000-000000000000', 'x') $$,
+  'manual check-in of a deactivated member');
+select pg_temp.expect_error($$ select public.manual_check_in('cccccccc-0000-0000-0000-000000000000', 'x') $$,
+  'manual check-in of the TV account');
+select pg_temp.expect_error($$ select public.manual_check_in('00000000-0000-0000-0000-0000000000ff', 'x') $$,
+  'manual check-in of another gym''s member');
+select pg_temp.expect(
+  public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Phone dead') ->> 'outcome' = 'already_counted',
+  'manual check-in after a scan is saved but not counted');
+select pg_temp.expect(
+  public.manual_check_in('dddddddd-0000-0000-0000-000000000000', 'No smartphone') ->> 'outcome' = 'counted',
+  'staff check in a member by name');
+select pg_temp.expect(
+  (select created_by = '55555555-0000-0000-0000-000000000000' and manual_reason = 'No smartphone'
+       from public.check_ins where member_id = 'dddddddd-0000-0000-0000-000000000000' and method = 'manual'),
+  'manual check-in records who and why');
+
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.
 reset role;

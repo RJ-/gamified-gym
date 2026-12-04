@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { CheckIn } from "@/components/check-in";
 import { JoinForm } from "@/components/member-forms";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
@@ -96,6 +97,21 @@ async function Home() {
     );
   }
 
+  if (member.role === "display") {
+    return (
+      <>
+        <h1>Gym TV account</h1>
+        <div className="card">
+          <p style={{ marginTop: 0 }}>This account shows the check-in code on the gym TV.</p>
+          <Link className="button" href="/tv">
+            Open the TV screen
+          </Link>
+        </div>
+        <Footer signedIn />
+      </>
+    );
+  }
+
   return <ActiveHome member={member} supabase={viewer.supabase} />;
 }
 
@@ -180,9 +196,7 @@ async function ActiveHome({
         </p>
       </div>
 
-      <button className="button" disabled>
-        Scan to check in (coming next week)
-      </button>
+      <CheckIn />
 
       <Footer signedIn staff={isStaff(member)} />
     </>
