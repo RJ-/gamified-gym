@@ -10,6 +10,7 @@ import {
   levelFor,
   totalXp,
   weeklyProgress,
+  weekStrip,
   XP_PER_LEVEL,
   type CheckInRecord,
 } from "@/lib/rules";
@@ -131,7 +132,10 @@ async function ActiveHome({
       .is("voided_at", null)
       .order("checked_in_at", { ascending: false })
       .limit(800),
-    supabase.from("xp_ledger").select("amount"),
+    supabase
+      .from("xp_ledger")
+      .select("amount, kind, ref, reason, created_at")
+      .order("created_at", { ascending: false }),
     supabase.from("closure_weeks").select("week_start"),
   ]);
 
@@ -147,27 +151,41 @@ async function ActiveHome({
     joinedAt: new Date(member.created_at),
     now,
   });
-  const xp = totalXp((xpRes.data ?? []) as { amount: number }[]);
+  const ledger = (xpRes.data ?? []) as XpRow[];
+  const xp = totalXp(ledger);
   const level = levelFor(xp);
+  const strip = weekStrip({ checkIns, now });
+  const daysLeft = strip.filter((d) => d.future || (d.today && !d.visited)).length;
+  const need = progress.target - progress.done;
 
   return (
     <>
       <h1>Hi, {displayName(member)}</h1>
+
+      <CheckIn />
 
       <div className="card">
         <p className="eyebrow">This week</p>
         <strong style={{ fontSize: 20 }}>
           {progress.done} of {progress.target} sessions
         </strong>
-        <div className="dots" aria-hidden>
-          {Array.from({ length: progress.target }, (_, i) => (
-            <span key={i} className={`dot${i < progress.done ? " done" : ""}`} />
+        <div className="week-strip">
+          {strip.map((d) => (
+            <div
+              key={d.day}
+              className={`week-day${d.visited ? " done" : ""}${d.today ? " today" : ""}${d.future ? " future" : ""}`}
+            >
+              <span className="dot" aria-hidden />
+              <span>{d.label}</span>
+            </div>
           ))}
         </div>
         <span className="muted small">
           {progress.met
-            ? "Target met. Bonus +150 XP on Monday."
-            : `${progress.target - progress.done} more by Sunday to keep your streak.`}
+            ? "Target met! +150 XP bonus lands Monday morning."
+            : need > daysLeft
+              ? "Not enough days left this week. Fresh start on Monday!"
+              : `${need} more by Sunday to ${streak > 0 ? "keep your streak" : "start a streak"}.`}
         </span>
       </div>
 
@@ -196,11 +214,44 @@ async function ActiveHome({
         </p>
       </div>
 
-      <CheckIn />
+      {ledger.length > 0 && (
+        <div className="card">
+          <p className="eyebrow">Recent XP</p>
+          <ul className="list">
+            {ledger.slice(0, 6).map((e, i) => (
+              <li key={i} className="xp-row">
+                <span>{xpLabel(e)}</span>
+                <strong className={e.amount < 0 ? "error" : "xp-plus"}>
+                  {e.amount > 0 ? "+" : ""}
+                  {e.amount}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <Footer signedIn staff={isStaff(member)} />
     </>
   );
+}
+
+interface XpRow {
+  amount: number;
+  kind: "check_in" | "weekly_bonus" | "adjustment";
+  ref: string | null;
+  reason: string | null;
+  created_at: string;
+}
+
+const shortDate = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
+
+function xpLabel(e: XpRow): string {
+  // ref is a Manila day (check-in) or the week's Monday (bonus); noon UTC keeps the date.
+  const on = e.ref ? shortDate.format(new Date(`${e.ref}T12:00:00Z`)) : "";
+  if (e.kind === "check_in") return `Check-in, ${on}`;
+  if (e.kind === "weekly_bonus") return `Weekly target met, week of ${on}`;
+  return e.reason ? `Adjustment: ${e.reason}` : "Adjustment";
 }
 
 function displayName(member: Member): string {

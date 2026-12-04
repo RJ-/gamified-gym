@@ -103,6 +103,10 @@ plan doc in the same PR.
   sent with a `client_ref`; resending is a no-op. `public/sw.js` serves
   `public/offline.html` (same queue format) when a page can't load.
 - A counted check-in writes +50 XP to `xp_ledger` (once per day, idempotent).
+- Weekly bonus (week 4): `grant_weekly_bonuses()` mirrors `weeklyBonusesDue()`
+  (every finished week with target met, catch-up included), scheduled by
+  pg_cron as `weekly-bonus` at `5 16 * * 0` UTC (Monday 00:05 Manila). Not
+  callable by users; the migration skips scheduling where pg_cron is missing.
 
 ## Auth
 

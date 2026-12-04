@@ -107,7 +107,7 @@ export function CheckIn({ codeFromLink, showButton = true }: { codeFromLink?: st
   }, [codeFromLink, flush, submit]);
 
   return (
-    <div>
+    <div style={{ marginBottom: 12 }}>
       {shown && (
         <div className={`card result result-${shown.tone}`} role="status">
           <strong>{shown.title}</strong>

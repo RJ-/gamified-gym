@@ -1,5 +1,5 @@
 import { countedDays, type CheckInRecord } from "./checkin";
-import { addWeeks, weekKey, weekKeyOfDay, type WeekKey } from "./time";
+import { addWeeks, dayKey, weekKey, weekKeyOfDay, type WeekKey } from "./time";
 
 export const DEFAULT_WEEKLY_TARGET = 3;
 export const MIN_WEEKLY_TARGET = 2;
@@ -76,4 +76,26 @@ export function currentStreak(input: StreakInput): number {
 export function clampTarget(target: number): number {
   if (!Number.isFinite(target)) return DEFAULT_WEEKLY_TARGET;
   return Math.min(MAX_WEEKLY_TARGET, Math.max(MIN_WEEKLY_TARGET, Math.round(target)));
+}
+
+export interface WeekStripDay {
+  day: string;
+  /** Mon, Tue, ... */
+  label: string;
+  visited: boolean;
+  today: boolean;
+  future: boolean;
+}
+
+const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Monday to Sunday of the current Manila week, with the days the member came. */
+export function weekStrip(input: { checkIns: readonly CheckInRecord[]; now: Date }): WeekStripDay[] {
+  const visited = new Set(countedDays(input.checkIns));
+  const today = dayKey(input.now);
+  const monday = Date.parse(`${weekKey(input.now)}T00:00:00Z`);
+  return WEEKDAY_LABELS.map((label, i) => {
+    const day = new Date(monday + i * 86_400_000).toISOString().slice(0, 10);
+    return { day, label, visited: visited.has(day), today: day === today, future: day > today };
+  });
 }

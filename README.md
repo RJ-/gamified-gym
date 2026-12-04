@@ -125,6 +125,14 @@ where id = (select id from auth.users where email = 'yourgym.tv@gmail.com');
 The TV needs internet once to start. After that it keeps drawing codes for
 the rest of the day and the next, even if the Wi-Fi drops.
 
+## Week 4 setup: weekly bonus (2 minutes)
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261205000000_weekly_bonus.sql`. It turns on Supabase
+Cron and schedules `weekly-bonus` for every Monday 00:05 Manila time. Check it
+under **Integrations > Cron > Jobs**. To grant bonuses right away (safe to
+repeat), run `select public.grant_weekly_bonuses();` in the SQL Editor.
+
 ## Local development (optional)
 
 ```bash

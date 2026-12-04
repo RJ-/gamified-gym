@@ -360,3 +360,53 @@ details summary {
   padding: 8px;
   font-size: 15px;
 }
+
+/* Member home: this week, Monday to Sunday */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-day .dot {
+  width: 30px;
+  height: 30px;
+}
+
+.week-day.done .dot {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.week-day.today {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.week-day.today:not(.done) .dot {
+  border-color: var(--accent);
+}
+
+.week-day.future .dot {
+  border-style: dashed;
+}
+
+.list li.xp-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.xp-plus {
+  color: var(--good);
+}

@@ -312,6 +312,49 @@ select pg_temp.expect(
        from public.check_ins where member_id = 'dddddddd-0000-0000-0000-000000000000' and method = 'manual'),
   'manual check-in records who and why');
 
+-- Weekly bonus job (week 4) --------------------------------------------------------------
+-- Week of Mon 2026-11-09: B 3 days (one voided, plus a 4th), D 2 days (target 3),
+-- S 2 days with target 2. This week: B 3 days, but the week isn't over.
+reset role;
+update public.members set weekly_target = 2 where id = '55555555-0000-0000-0000-000000000000';
+insert into public.check_ins (gym_id, member_id, checked_in_at, day_key, counted, method, voided_at, voided_by, void_reason)
+select '00000000-0000-0000-0000-000000000001', m::uuid, (d || ' 07:00+08')::timestamptz, d::date, true, 'qr',
+       case when v then now() end, case when v then '55555555-0000-0000-0000-000000000000'::uuid end,
+       case when v then 'test' end
+from (values
+  ('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-09', false),
+  ('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-11', true),
+  ('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-13', false),
+  ('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-15', false),  -- Sunday
+  ('dddddddd-0000-0000-0000-000000000000', '2026-11-10', false),
+  ('dddddddd-0000-0000-0000-000000000000', '2026-11-12', false),
+  ('55555555-0000-0000-0000-000000000000', '2026-11-10', false),
+  ('55555555-0000-0000-0000-000000000000', '2026-11-12', false)
+) x (m, d, v);
+-- B meets a target of 3 this week too, but this week isn't over yet.
+insert into public.check_ins (gym_id, member_id, checked_in_at, day_key, counted, method, manual_reason)
+select '00000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000000', t,
+       (t at time zone 'Asia/Manila')::date, true, 'manual', 'test'
+from (select date_trunc('week', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila'
+             + make_interval(days => h, hours => 7) as t
+      from (values (0), (1), (2)) h (h)) x
+where t <= now()
+  and not exists (select 1 from public.check_ins c where c.member_id = 'bbbbbbbb-0000-0000-0000-000000000000'
+                    and c.day_key = (t at time zone 'Asia/Manila')::date and c.counted);
+
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.grant_weekly_bonuses() $$, 'admin runs the bonus job from the app');
+reset role;
+select pg_temp.expect(public.grant_weekly_bonuses() = 2, 'bonus job grants 2 bonuses');
+select pg_temp.expect(
+  (select array_agg(member_id::text || ' ' || ref order by member_id) from public.xp_ledger where kind = 'weekly_bonus')
+  = array['55555555-0000-0000-0000-000000000000 2026-11-09', 'bbbbbbbb-0000-0000-0000-000000000000 2026-11-09'],
+  'bonus for B (3 of 3, Sunday counts, voided day ignored) and S (2 of 2), not D (2 of 3), not this week');
+select pg_temp.expect(
+  (select bool_and(amount = 150) from public.xp_ledger where kind = 'weekly_bonus'), 'the bonus is +150 XP');
+select pg_temp.expect(public.grant_weekly_bonuses() = 0, 'running the job again grants nothing');
+update public.members set weekly_target = 3 where id = '55555555-0000-0000-0000-000000000000';
+
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.
 reset role;

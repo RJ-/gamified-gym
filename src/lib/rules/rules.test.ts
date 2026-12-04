@@ -13,6 +13,7 @@ import {
   weekKey,
   weeklyBonusesDue,
   weeklyProgress,
+  weekStrip,
   type CheckInRecord,
 } from "./index";
 
@@ -328,5 +329,32 @@ describe("XP", () => {
 
   it("totalXp sums the ledger including negative adjustments", () => {
     expect(totalXp([{ amount: 50 }, { amount: 150 }, { amount: -50 }])).toBe(150);
+  });
+});
+
+describe("weekStrip: the member's Monday to Sunday", () => {
+  it("marks visited days, today and future days in Manila time", () => {
+    // Wednesday 2026-12-02 00:30 Manila is still Tuesday in UTC.
+    const now = new Date("2026-12-01T16:30:00Z");
+    const strip = weekStrip({
+      checkIns: [
+        { at: new Date("2026-11-30T23:00:00Z") }, // Tue 7 AM Manila
+        { at: new Date("2026-11-29T15:59:00Z") }, // Sun 11:59 PM Manila, last week
+        { at: new Date("2026-12-01T16:10:00Z") }, // Wed 00:10 Manila
+        { at: new Date("2026-11-30T01:00:00Z"), voided: true }, // Mon, voided
+      ],
+      now,
+    });
+    expect(strip.map((d) => d.day)).toEqual([
+      "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06",
+    ]);
+    expect(strip.filter((d) => d.visited).map((d) => d.label)).toEqual(["Tue", "Wed"]);
+    expect(strip.find((d) => d.today)?.label).toBe("Wed");
+    expect(strip.filter((d) => d.future).map((d) => d.label)).toEqual(["Thu", "Fri", "Sat", "Sun"]);
+  });
+
+  it("starts a new strip at Monday 00:00 Manila", () => {
+    const strip = weekStrip({ checkIns: [], now: new Date("2026-12-06T16:00:00Z") });
+    expect(strip[0]).toMatchObject({ day: "2026-12-07", today: true });
   });
 });
