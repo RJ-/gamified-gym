@@ -515,6 +515,34 @@ drop function realtime.send(jsonb, text, text, boolean);
 drop table realtime.sent;
 drop schema realtime;
 
+-- Failed scans (week 6) ------------------------------------------------------------------
+-- The week 3 tests above were turned down: expired 1, invalid 3 (B), not active 1 (A)
+-- at this gym, and invalid 1 (O) at the other gym.
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select array_agg(outcome || ' ' || n order by outcome)
+   from (select outcome, count(*) n from public.scan_failures group by 1) x)
+  = array['expired 1', 'invalid_code 3', 'not_active 1'],
+  'staff see their gym''s failed scans by outcome');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select pg_temp.expect((select count(*) = 1 from public.scan_failures), 'other gym''s staff see only their own');
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect((select count(*) = 0 from public.scan_failures), 'members see no failed scans, not even their own');
+select pg_temp.expect_error($$ insert into public.scan_failures (gym_id, member_id, outcome)
+  values ('00000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000000', 'expired') $$,
+  'a member writes scan_failures directly');
+select pg_temp.expect_error($$ select public.check_in_with_code_unlogged('hello', gen_random_uuid()) $$,
+  'calling the unlogged check-in directly');
+select pg_temp.expect(public.check_in_with_code('hello', gen_random_uuid()) ->> 'outcome' = 'invalid_code',
+  'a bad code still answers invalid_code');
+reset role;
+select pg_temp.expect(
+  (select count(*) = 4 from public.scan_failures where member_id = 'bbbbbbbb-0000-0000-0000-000000000000'
+     and outcome = 'invalid_code'),
+  '... and is logged');
+select pg_temp.act_as(null);
+select pg_temp.expect_error($$ select count(*) from public.scan_failures $$, 'anon reads scan_failures');
+
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.
 reset role;
@@ -539,7 +567,8 @@ select pg_temp.expect(
   not exists (select 1 from auth.users where id = 'bbbbbbbb-0000-0000-0000-000000000000')
   and not exists (select 1 from public.members where id = 'bbbbbbbb-0000-0000-0000-000000000000')
   and not exists (select 1 from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000')
-  and not exists (select 1 from public.xp_ledger where member_id = 'bbbbbbbb-0000-0000-0000-000000000000'),
+  and not exists (select 1 from public.xp_ledger where member_id = 'bbbbbbbb-0000-0000-0000-000000000000')
+  and not exists (select 1 from public.scan_failures where member_id = 'bbbbbbbb-0000-0000-0000-000000000000'),
   'a member deletes their own account and all their rows');
 
 -- Every table still has RLS, and every policy is read-only ---------------------------

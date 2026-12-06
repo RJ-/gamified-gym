@@ -410,3 +410,20 @@ details summary {
 .xp-plus {
   color: var(--good);
 }
+
+/* Week 6: visits per day on the admin trial card. */
+.trial-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.trial-days > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+}

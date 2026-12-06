@@ -5,7 +5,9 @@ import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { addWeeks, dayKey, monthKey, weekKey } from "@/lib/rules/time";
 import { CheckInList, ClosureWeeks, MonthlyGoalForm, type CheckInRow, type ClosureRow } from "./admin-tools";
+import { lastSevenDays, trialSummary, type FailureOutcome, type TrialCheckIn } from "@/lib/trial";
 import { MemberList } from "./member-list";
+import { TrialCard } from "./trial-card";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Admin` };
 
@@ -45,7 +47,8 @@ async function Admin() {
   const since = dayKey(new Date(now.getTime() - 2 * 86_400_000));
   const me = viewer.member!; // isStaff() checked it
   const isAdmin = me.role === "admin";
-  const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes] = await Promise.all([
+  const week = lastSevenDays(now);
+  const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes, weekRes, failRes] = await Promise.all([
     viewer.supabase
       .from("members")
       .select("id, full_name, nickname, role, status, created_at")
@@ -74,6 +77,16 @@ async function Admin() {
       .select("week_start, reason")
       .gte("week_start", addWeeks(weekKey(now), -8))
       .order("week_start"),
+    viewer.supabase
+      .from("check_ins")
+      .select("day_key, method, manual_reason, counted, voided_at")
+      .gte("day_key", week[0])
+      .limit(5000),
+    viewer.supabase
+      .from("scan_failures")
+      .select("outcome")
+      .gte("created_at", `${week[0]}T00:00:00+08:00`)
+      .limit(5000),
   ]);
   if (error) return <div className="card error">Couldn&apos;t load members. Please refresh.</div>;
 
@@ -88,6 +101,13 @@ async function Admin() {
       </p>
       <MemberList members={rows} myId={viewer.userId} isAdmin={isAdmin} inToday={inToday} />
       <CheckInList rows={recent} />
+      <TrialCard
+        s={trialSummary({
+          checkIns: (weekRes.data ?? []) as TrialCheckIn[],
+          failures: (failRes.data ?? []) as { outcome: FailureOutcome }[],
+          now,
+        })}
+      />
       <MonthlyGoalForm goal={gymRes.data?.monthly_visit_goal ?? 0} monthCount={monthRes.count ?? 0} />
       {isAdmin && <ClosureWeeks rows={(closuresRes.data ?? []) as ClosureRow[]} />}
     </>
