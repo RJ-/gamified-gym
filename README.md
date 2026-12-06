@@ -133,6 +133,16 @@ Cron and schedules `weekly-bonus` for every Monday 00:05 Manila time. Check it
 under **Integrations > Cron > Jobs**. To grant bonuses right away (safe to
 repeat), run `select public.grant_weekly_bonuses();` in the SQL Editor.
 
+## Week 5 setup: TV dashboard and admin tools (2 minutes)
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261206000000_tv_dashboard_admin_tools.sql`.
+
+That's all. The TV's live welcome banner uses Supabase Realtime on a private
+channel that only the TV and staff accounts can hear; it needs no extra
+settings. If Realtime is ever down, the TV still refreshes its numbers every
+minute.
+
 ## Local development (optional)
 
 ```bash

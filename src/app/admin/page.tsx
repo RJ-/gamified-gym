@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
-import { dayKey } from "@/lib/rules/time";
+import { addWeeks, dayKey, monthKey, weekKey } from "@/lib/rules/time";
+import { CheckInList, ClosureWeeks, MonthlyGoalForm, type CheckInRow, type ClosureRow } from "./admin-tools";
 import { MemberList } from "./member-list";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Admin` };
@@ -38,8 +39,13 @@ async function Admin() {
     return <div className="card">Staff only. Ask the gym owner to give your account staff access.</div>;
   }
 
-  // RLS: active staff see every member of their own gym, nobody else's.
-  const [{ data, error }, todayRes] = await Promise.all([
+  // RLS: active staff see every member and check-in of their own gym, nobody else's.
+  const now = new Date();
+  const today = dayKey(now);
+  const since = dayKey(new Date(now.getTime() - 2 * 86_400_000));
+  const me = viewer.member!; // isStaff() checked it
+  const isAdmin = me.role === "admin";
+  const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes] = await Promise.all([
     viewer.supabase
       .from("members")
       .select("id, full_name, nickname, role, status, created_at")
@@ -47,28 +53,43 @@ async function Admin() {
     viewer.supabase
       .from("check_ins")
       .select("member_id")
-      .eq("day_key", dayKey(new Date()))
+      .eq("day_key", today)
       .eq("counted", true)
       .is("voided_at", null),
+    viewer.supabase
+      .from("check_ins")
+      .select("id, member_id, checked_in_at, day_key, counted, method, manual_reason, voided_at, void_reason")
+      .gte("day_key", since)
+      .order("checked_in_at", { ascending: false })
+      .limit(200),
+    viewer.supabase.from("gyms").select("monthly_visit_goal").eq("id", me.gym_id).maybeSingle(),
+    viewer.supabase
+      .from("check_ins")
+      .select("id", { count: "exact", head: true })
+      .gte("day_key", `${monthKey(now)}-01`)
+      .eq("counted", true)
+      .is("voided_at", null),
+    viewer.supabase
+      .from("closure_weeks")
+      .select("week_start, reason")
+      .gte("week_start", addWeeks(weekKey(now), -8))
+      .order("week_start"),
   ]);
   if (error) return <div className="card error">Couldn&apos;t load members. Please refresh.</div>;
 
-  const inToday = (todayRes.data ?? []).map((r) => r.member_id as string);
   const rows = (data ?? []) as Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "created_at">[];
+  const names = new Map(rows.map((m) => [m.id, m.full_name || m.nickname || "(no name)"]));
+  const recent = (recentRes.data ?? []).map((c) => ({ ...c, name: names.get(c.member_id) ?? "(deleted)" })) as CheckInRow[];
+  const inToday = (todayRes.data ?? []).map((r) => r.member_id as string);
   return (
     <>
       <p className="muted small">
         {inToday.length} checked in today. No phone or data? Tap <b>Check in</b> next to the member.
       </p>
-      <MemberList
-        members={rows}
-        myId={viewer.userId}
-        isAdmin={viewer.member?.role === "admin"}
-        inToday={inToday}
-      />
-      <div className="card notice">
-        Coming next: void a check-in, monthly goal and closure weeks (week 5).
-      </div>
+      <MemberList members={rows} myId={viewer.userId} isAdmin={isAdmin} inToday={inToday} />
+      <CheckInList rows={recent} />
+      <MonthlyGoalForm goal={gymRes.data?.monthly_visit_goal ?? 0} monthCount={monthRes.count ?? 0} />
+      {isAdmin && <ClosureWeeks rows={(closuresRes.data ?? []) as ClosureRow[]} />}
     </>
   );
 }

@@ -1,0 +1,58 @@
+import { friendlyDbError } from "@/lib/auth";
+import { monthlyGoalProgress, topStreaks, type TvStreaker } from "@/lib/rules/streak";
+import { createSupabaseServer } from "@/lib/supabase/server";
+
+export interface TvDashboardResponse {
+  gymName: string;
+  todayCount: number;
+  monthCount: number;
+  monthlyGoal: number;
+  goalPercent: number;
+  goalMet: boolean;
+  topStreaks: { name: string; weeks: number }[];
+}
+
+const TOP_STREAKS = 5;
+
+interface DashboardRow {
+  gym_name: string;
+  today_count: number;
+  month_count: number;
+  monthly_goal: number;
+  closure_weeks: string[];
+  streakers: { name: string; weekly_target: number; joined_at: string; days: string[] }[];
+}
+
+/**
+ * Everything the TV shows besides the QR code. get_tv_dashboard() lets only
+ * the TV account and active staff in; the check-in days of opted-in members
+ * stay on the server and only the top streaks go to the TV.
+ */
+export async function GET() {
+  const noStore = { "Cache-Control": "no-store" };
+  const supabase = await createSupabaseServer();
+  if (!supabase) return Response.json({ error: "App not set up." }, { status: 503, headers: noStore });
+
+  const { data, error } = await supabase.rpc("get_tv_dashboard");
+  if (error || !data) {
+    return Response.json({ error: friendlyDbError(error) }, { status: 403, headers: noStore });
+  }
+  const d = data as DashboardRow;
+  const members: TvStreaker[] = d.streakers.map((s) => ({
+    name: s.name,
+    weeklyTarget: s.weekly_target,
+    joinedAt: new Date(s.joined_at),
+    days: s.days,
+  }));
+  const goal = monthlyGoalProgress(d.month_count, d.monthly_goal);
+  const body: TvDashboardResponse = {
+    gymName: d.gym_name,
+    todayCount: d.today_count,
+    monthCount: d.month_count,
+    monthlyGoal: d.monthly_goal,
+    goalPercent: goal.percent,
+    goalMet: goal.met,
+    topStreaks: topStreaks({ members, closureWeeks: d.closure_weeks, now: new Date(), limit: TOP_STREAKS }),
+  };
+  return Response.json(body, { headers: noStore });
+}

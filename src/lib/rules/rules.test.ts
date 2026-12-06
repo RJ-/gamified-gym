@@ -8,6 +8,9 @@ import {
   dayKey,
   decideCheckIn,
   levelFor,
+  monthlyGoalProgress,
+  topStreaks,
+  voidAdjustments,
   monthKey,
   totalXp,
   weekKey,
@@ -356,5 +359,106 @@ describe("weekStrip: the member's Monday to Sunday", () => {
   it("starts a new strip at Monday 00:00 Manila", () => {
     const strip = weekStrip({ checkIns: [], now: new Date("2026-12-06T16:00:00Z") });
     expect(strip[0]).toMatchObject({ day: "2026-12-07", today: true });
+  });
+});
+
+describe("voidAdjustments: XP taken back when staff void a check-in", () => {
+  // Week of Mon 2026-11-16, target 3: met on Tue, Thu, Sat.
+  const week = at("2026-11-17T07:00:00", "2026-11-19T07:00:00", "2026-11-21T07:00:00");
+  const base = { weeklyTarget: 3, dayXpHeld: 50, weekBonusHeld: 150 };
+
+  it("an extra (uncounted) scan changes nothing", () => {
+    expect(
+      voidAdjustments({ ...base, voidedDay: "2026-11-19", wasCounted: false, remaining: week }),
+    ).toEqual([]);
+  });
+
+  it("a counted day loses +50, and a finished week that drops below target loses +150", () => {
+    expect(
+      voidAdjustments({ ...base, voidedDay: "2026-11-19", wasCounted: true, remaining: [week[0], week[2]] }),
+    ).toEqual([
+      { ref: "check_in:2026-11-19", amount: -50 },
+      { ref: "weekly_bonus:2026-11-16", amount: -150 },
+    ]);
+  });
+
+  it("keeps the bonus if the week still meets the target", () => {
+    const four = [...week, ...at("2026-11-22T23:59:00")]; // Sunday 11:59 PM
+    expect(
+      voidAdjustments({ ...base, voidedDay: "2026-11-19", wasCounted: true, remaining: [four[0], four[2], four[3]] }),
+    ).toEqual([{ ref: "check_in:2026-11-19", amount: -50 }]);
+  });
+
+  it("takes nothing twice: XP already taken back stays taken", () => {
+    expect(
+      voidAdjustments({
+        voidedDay: "2026-11-19",
+        wasCounted: true,
+        remaining: [week[0], week[2]],
+        weeklyTarget: 3,
+        dayXpHeld: 0,
+        weekBonusHeld: 0,
+      }),
+    ).toEqual([]);
+  });
+
+  it("no bonus to take in a week that wasn't granted one (the current week)", () => {
+    expect(
+      voidAdjustments({ ...base, weekBonusHeld: 0, voidedDay: "2026-11-19", wasCounted: true, remaining: [week[0]] }),
+    ).toEqual([{ ref: "check_in:2026-11-19", amount: -50 }]);
+  });
+});
+
+describe("topStreaks: the TV's top streaks list", () => {
+  const now = mnl("2026-11-25T18:00:00"); // Wed of the week of MON
+  const joined = mnl("2026-10-01T09:00:00");
+  // Two finished weeks met (Nov 9 and Nov 16), target 2.
+  const twoWeeks = ["2026-11-10", "2026-11-12", "2026-11-17", "2026-11-19"];
+
+  it("ranks by streak, then name, and leaves out zero streaks", () => {
+    expect(
+      topStreaks({
+        now,
+        limit: 5,
+        closureWeeks: [],
+        members: [
+          { name: "Zed", weeklyTarget: 2, joinedAt: joined, days: twoWeeks },
+          { name: "Amy", weeklyTarget: 2, joinedAt: joined, days: twoWeeks },
+          { name: "Bo", weeklyTarget: 2, joinedAt: joined, days: [...twoWeeks, "2026-11-23", "2026-11-24"] },
+          { name: "Cy", weeklyTarget: 3, joinedAt: joined, days: twoWeeks },
+        ],
+      }),
+    ).toEqual([
+      { name: "Bo", weeks: 3 },
+      { name: "Amy", weeks: 2 },
+      { name: "Zed", weeks: 2 },
+    ]);
+  });
+
+  it("skips closure weeks, same as the member home", () => {
+    const days = ["2026-11-03", "2026-11-05", "2026-11-17", "2026-11-19"]; // gap: week of Nov 9
+    const members = [{ name: "Amy", weeklyTarget: 2, joinedAt: joined, days }];
+    expect(topStreaks({ now, limit: 5, closureWeeks: [], members })).toEqual([{ name: "Amy", weeks: 1 }]);
+    expect(topStreaks({ now, limit: 5, closureWeeks: ["2026-11-09"], members })).toEqual([
+      { name: "Amy", weeks: 2 },
+    ]);
+  });
+
+  it("keeps only the top few", () => {
+    const members = ["A", "B", "C"].map((name) => ({ name, weeklyTarget: 2, joinedAt: joined, days: twoWeeks }));
+    expect(topStreaks({ now, limit: 2, closureWeeks: [], members }).map((s) => s.name)).toEqual(["A", "B"]);
+  });
+});
+
+describe("monthlyGoalProgress", () => {
+  it.each([
+    [0, 0, 0, false],
+    [50, 0, 0, false],
+    [0, 400, 0, false],
+    [199, 400, 49, false],
+    [400, 400, 100, true],
+    [520, 400, 100, true],
+  ])("%i of %i visits = %i%%", (visits, goal, percent, met) => {
+    expect(monthlyGoalProgress(visits, goal)).toEqual({ percent, met });
   });
 });
