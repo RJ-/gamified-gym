@@ -177,6 +177,12 @@ a passphrase only you have, then kept for 90 days under the run's
 
 Follow [docs/staff-trial.md](docs/staff-trial.md).
 
+## Week 7: soft launch (no setup)
+
+No migration this week. Open `/poster` on the main site, print it on A4, and
+put it beside the TV, then follow [docs/soft-launch.md](docs/soft-launch.md).
+New members can read `/how` ("How it works", linked from the app).
+
 ## Backups: restoring one
 
 Only needed if the database is lost. On a computer with `gpg` and `psql`:

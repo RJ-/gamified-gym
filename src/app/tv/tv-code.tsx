@@ -1,7 +1,7 @@
 "use client";
 
-import qrcode from "qrcode-generator";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QrSvg } from "@/components/qr-svg";
 import {
   CODE_WINDOW_SECONDS,
   checkInUrl,
@@ -28,30 +28,6 @@ function load(): Stored {
     if (s && typeof s.offset === "number" && s.secrets) return s;
   } catch {}
   return { secrets: {}, offset: 0 };
-}
-
-/** One SVG path for the whole code: sharp at any TV size. */
-function QrSvg({ text }: { text: string }) {
-  const { d, size } = useMemo(() => {
-    const qr = qrcode(0, "M");
-    qr.addData(text);
-    qr.make();
-    const n = qr.getModuleCount();
-    const margin = 3;
-    let path = "";
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        if (qr.isDark(r, c)) path += `M${c + margin} ${r + margin}h1v1h-1z`;
-      }
-    }
-    return { d: path, size: n + margin * 2 };
-  }, [text]);
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" role="img" aria-label="Check-in QR code">
-      <rect width={size} height={size} fill="#fff" />
-      <path d={d} fill="#000" />
-    </svg>
-  );
 }
 
 /**

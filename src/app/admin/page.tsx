@@ -22,6 +22,8 @@ export default function AdminPage() {
       <nav className="nav">
         <Link href="/">Member app</Link>
         <Link href="/tv">TV screen</Link>
+        <Link href="/poster">Poster</Link>
+        <Link href="/how">How it works</Link>
         <Link href="/api/health">Setup check</Link>
       </nav>
     </main>
