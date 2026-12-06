@@ -1,0 +1,97 @@
+name: Weekly database backup
+
+# Every Monday 2:00 AM Manila (Sunday 18:00 UTC), after the weekly bonus job.
+# Also runs from the Actions tab ("Run workflow").
+#
+# Supabase Free has no automatic backups. This dumps the database (roles,
+# schema, data including sign-in emails), ENCRYPTS it and keeps it as a
+# downloadable artifact for 90 days, then checks that the dump restores into
+# a throwaway local Supabase. The repo is public, so nothing
+# unencrypted ever leaves the runner. Restore steps: README, "Backups".
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL     Session pooler connection string (IPv4) from Supabase
+#   BACKUP_PASSPHRASE   a long random passphrase; keep a copy somewhere safe
+
+on:
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set SUPABASE_DB_URL and BACKUP_PASSPHRASE in the repo's Actions secrets (see README, Backups)."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE is too short; use at least 20 characters."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump roles, schema and data
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p dump
+          supabase db dump --remote="$SUPABASE_DB_URL" -f dump/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f dump/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f dump/data.sql --data-only --use-copy \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          ls -l dump
+
+      - name: Encrypt
+        id: pack
+        working-directory: ${{ runner.temp }}
+        run: |
+          name="gym-backup-$(TZ=Asia/Manila date +%F)"
+          tar -czf "$name.tar.gz" dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg" "$name.tar.gz" <<< "$BACKUP_PASSPHRASE"
+          rm "$name.tar.gz"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.name }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
+
+      # Runs after the upload, so a backup is kept even if this check fails
+      # (the run still turns red so you hear about it).
+      - name: Check the dump restores
+        working-directory: ${{ runner.temp }}
+        run: |
+          supabase init --workdir restore-check
+          supabase db start --workdir restore-check
+          psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
+            --file dump/roles.sql \
+            --file dump/schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file dump/data.sql \
+            --dbname 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' > /dev/null
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -At \
+            -c "select 'members: ' || count(*) from public.members" \
+            -c "select 'check_ins: ' || count(*) from public.check_ins" \
+            -c "select 'xp_ledger: ' || count(*) from public.xp_ledger"
+          supabase stop --workdir restore-check --no-backup
+          rm -rf dump

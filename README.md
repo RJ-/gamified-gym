@@ -143,6 +143,57 @@ channel that only the TV and staff accounts can hear; it needs no extra
 settings. If Realtime is ever down, the TV still refreshes its numbers every
 minute.
 
+## Week 6 setup: staff trial and weekly backup (about 10 minutes)
+
+### A. Database
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261207000000_scan_failures.sql`. `/admin` then shows
+**Last 7 days: how scanning went**, including failed scans.
+
+### B. Weekly backup
+
+Supabase Free keeps no backups, so a GitHub Action makes one every Monday
+2:00 AM Manila time. The repo is public, so the backup is **encrypted** with
+a passphrase only you have, then kept for 90 days under the run's
+**Artifacts**.
+
+1. Make a long passphrase (at least 20 characters, for example 5 random
+   words). Save it in your password manager: **without it the backups can't
+   be opened.**
+2. In Supabase, click **Connect** (top of the project), choose
+   **Session pooler**, and copy the connection string. Put your database
+   password in place of `[YOUR-PASSWORD]` (forgot it? **Project Settings >
+   Database > Reset database password**).
+3. In GitHub, open the repo's **Settings > Secrets and variables > Actions >
+   New repository secret** and add:
+   - `SUPABASE_DB_URL`: the connection string from step 2
+   - `BACKUP_PASSPHRASE`: the passphrase from step 1
+4. Open **Actions > Weekly database backup > Run workflow** once to check it.
+   It turns green in about 5 minutes; the encrypted file is under
+   **Artifacts** on the run's page.
+
+### C. Run the trial
+
+Follow [docs/staff-trial.md](docs/staff-trial.md).
+
+## Backups: restoring one
+
+Only needed if the database is lost. On a computer with `gpg` and `psql`:
+
+```sh
+gpg -d gym-backup-2026-12-14.tar.gz.gpg | tar -xz   # asks for the passphrase
+# Then into a NEW, empty Supabase project (its Session pooler string):
+psql --single-transaction -v ON_ERROR_STOP=1 \
+  -f dump/roles.sql -f dump/schema.sql \
+  -c 'SET session_replication_role = replica' -f dump/data.sql \
+  -d "postgresql://...the new project's connection string..."
+```
+
+Then point Vercel's `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` at the new project and set up Google sign-in
+there again (week 2 steps B and C). Ask Claude to help if it ever comes to this.
+
 ## Local development (optional)
 
 ```bash

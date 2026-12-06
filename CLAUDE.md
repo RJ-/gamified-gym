@@ -130,6 +130,19 @@ plan doc in the same PR.
 - Monthly goal: staff (`set_monthly_goal`). Closure weeks: admin only
   (`set_closure_week`, any day snaps to its Monday).
 
+## Staff trial + backups (week 6)
+
+- `check_in_with_code` now wraps `check_in_with_code_unlogged` and logs
+  turned-down scans (`invalid_code`, `expired`, `not_active`) in
+  `scan_failures` (staff-only SELECT, 90-day cleanup). `/admin` shows the last
+  7 days via `trialSummary()` (`src/lib/trial.ts`). Trial guide:
+  `docs/staff-trial.md`.
+- `.github/workflows/backup.yml`: Monday 2 AM Manila, `supabase db dump`
+  (roles, schema, data) with the `SUPABASE_DB_URL` secret (Session pooler,
+  IPv4), gpg-encrypted with `BACKUP_PASSPHRASE`, uploaded as a 90-day
+  artifact, then a restore check. The repo is PUBLIC: never upload or commit
+  an unencrypted dump.
+
 ## Auth
 
 - Google sign-in only (the Email provider is turned off in Supabase), via
