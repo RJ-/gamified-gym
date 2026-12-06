@@ -36,6 +36,8 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
 | `/api/check-in` | members | POST a scanned code (`check_in_with_code`); used live and by the offline queue |
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
+| `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks (`get_tv_dashboard` + `topStreaks`) |
+| `/api/tv/live` | display / staff | The account's own access token + `tv:<gym id>` topic for the Realtime banner |
 
 ## Gym constraints (from the owner)
 
@@ -56,6 +58,10 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
   to Sunday 23:59 Manila.
 - Weekly target met: +150 XP, granted by a job at Monday 00:05 that is safe
   to run twice.
+- Voiding a counted check-in takes back its +50 (adjustment, ref
+  `check_in:<day>`), and the +150 too (ref `weekly_bonus:<week>`) if a
+  finished week drops below target. Checking in again that day, or the week
+  being met again, gives it back once (`voidAdjustments()`).
 - Streak = consecutive weeks with the target met, computed from check-ins and
   never stored. The current week adds once met and never breaks the streak
   while in progress. Closure weeks (admin-marked) are skipped. The member's
@@ -75,7 +81,8 @@ plan doc in the same PR.
   every write is a `security definer` function with `set search_path = ''`
   that checks the caller (`join_gym`, `update_my_profile`,
   `set_member_status`, `set_member_role`, `delete_my_account`,
-  `get_tv_secrets`, `check_in_with_code`, `manual_check_in`). anon gets no
+  `get_tv_secrets`, `check_in_with_code`, `manual_check_in`, `void_check_in`,
+  `set_monthly_goal`, `set_closure_week`, `get_tv_dashboard`). anon gets no
   table or function access. New policies or functions need a test in
   `supabase/tests/rls_policies.sql`.
 - No service role key in the app. Server code uses the user's session
@@ -107,6 +114,21 @@ plan doc in the same PR.
   (every finished week with target met, catch-up included), scheduled by
   pg_cron as `weekly-bonus` at `5 16 * * 0` UTC (Monday 00:05 Manila). Not
   callable by users; the migration skips scheduling where pg_cron is missing.
+
+## TV dashboard (week 5)
+
+- `get_tv_dashboard()` gives the TV/staff counts plus the check-in days of
+  opted-in members only (`show_on_tv` + nickname); the server ranks streaks
+  with `topStreaks()` and sends just the top 5. The TV never reads tables.
+- Live banner: `record_check_in` calls `tv_notify()`, which does
+  `realtime.send({name, today_count}, 'check_in', 'tv:<gym id>', private)`;
+  name is the nickname only when opted in. Voids, goal and closure changes
+  send `refresh`. A policy on `realtime.messages` lets only `tv_gym_id()`'s
+  gym listen. Both are skipped on plain Postgres (CI stubs `realtime.send`).
+- The browser gets a token only on `/tv` (from `/api/tv/live`, display or
+  staff accounts) for Realtime; it polls every 5 min (1 min if not live).
+- Monthly goal: staff (`set_monthly_goal`). Closure weeks: admin only
+  (`set_closure_week`, any day snaps to its Monday).
 
 ## Auth
 

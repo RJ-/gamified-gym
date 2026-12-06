@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { friendlyDbError, getViewer, isStaff } from "@/lib/auth";
+import { weekKeyOfDay } from "@/lib/rules/time";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -71,4 +72,57 @@ export async function manualCheckIn(memberId: string, reason: string): Promise<A
     ok: true,
     message: outcome === "counted" ? "Checked in." : "Already checked in today (saved, not counted twice).",
   };
+}
+
+export async function voidCheckIn(checkInId: string, reason: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.kind !== "signed_in" || !isStaff(viewer.member)) {
+    return { ok: false, message: "Staff only." };
+  }
+  const why = typeof reason === "string" ? reason.trim().slice(0, 120) : "";
+  if (!UUID_RE.test(checkInId) || !why) {
+    return { ok: false, message: "Pick a reason first." };
+  }
+  const { data, error } = await viewer.supabase.rpc("void_check_in", {
+    p_check_in_id: checkInId,
+    p_reason: why,
+  });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  refresh();
+  const removed = (data as { xp_removed?: number } | null)?.xp_removed ?? 0;
+  return { ok: true, message: removed > 0 ? `Voided. ${removed} XP taken back.` : "Voided." };
+}
+
+export async function setMonthlyGoal(goal: number): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.kind !== "signed_in" || !isStaff(viewer.member)) {
+    return { ok: false, message: "Staff only." };
+  }
+  if (!Number.isInteger(goal) || goal < 0 || goal > 100_000) {
+    return { ok: false, message: "Enter a whole number from 0 to 100,000." };
+  }
+  const { error } = await viewer.supabase.rpc("set_monthly_goal", { p_goal: goal });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  refresh();
+  return { ok: true, message: "Saved. The TV shows it within a few seconds." };
+}
+
+/** Mark (or unmark) the Monday-to-Sunday week that contains `day`. */
+export async function setClosureWeek(day: string, closed: boolean, reason: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.kind !== "signed_in" || viewer.member?.role !== "admin" || !isStaff(viewer.member)) {
+    return { ok: false, message: "Admins only." };
+  }
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) {
+    return { ok: false, message: "Pick a date." };
+  }
+  const why = typeof reason === "string" ? reason.trim().slice(0, 80) : "";
+  const { error } = await viewer.supabase.rpc("set_closure_week", {
+    p_week_start: weekKeyOfDay(day),
+    p_closed: closed === true,
+    p_reason: why,
+  });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  refresh();
+  return { ok: true, message: closed ? "Week marked as closed." : "Removed." };
 }

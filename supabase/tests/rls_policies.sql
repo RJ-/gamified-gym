@@ -223,12 +223,13 @@ select pg_temp.expect_error($$ select public.check_in_with_code('1.aaaaaaaaaaaa'
 select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
 select pg_temp.expect((select count(*) from public.get_tv_secrets()) = 2, 'admin can open the TV code too');
 
--- Codes as the TV would draw them: now, 20 hours ago (saved offline), 25 hours
+-- Codes as the TV would draw them: now, 20+ hours ago on the previous Manila day
+-- (saved offline; never today, whatever time CI runs), 25 hours
 -- ago (too old) and 10 minutes ahead (wrong clock).
 reset role;
 insert into public.tv_day_secrets (gym_id, day_key, secret)
 select '00000000-0000-0000-0000-000000000001', d::date, sha256(convert_to(d::text, 'UTF8'))
-from (values (now() - interval '20 hours'), (now() - interval '25 hours')) v (t),
+from (values (least(now() - interval '20 hours', (date_trunc('day', now() at time zone 'Asia/Manila') - interval '1 minute') at time zone 'Asia/Manila')), (now() - interval '25 hours')) v (t),
      lateral (select (t at time zone 'Asia/Manila')::date) x (d)
 on conflict do nothing;
 create function pg_temp.code_at(t timestamptz) returns text language sql as $$
@@ -239,7 +240,7 @@ create function pg_temp.code_at(t timestamptz) returns text language sql as $$
    and s.day_key = (public.tv_code_time(w) at time zone 'Asia/Manila')::date
 $$;
 select pg_temp.code_at(now()) as code_now,
-       pg_temp.code_at(now() - interval '20 hours') as code_old,
+       pg_temp.code_at(least(now() - interval '20 hours', (date_trunc('day', now() at time zone 'Asia/Manila') - interval '1 minute') at time zone 'Asia/Manila')) as code_old,
        pg_temp.code_at(now() - interval '25 hours') as code_expired,
        floor(extract(epoch from now()) / 30)::bigint + 20 as w_future
 \gset
@@ -354,6 +355,165 @@ select pg_temp.expect(
   (select bool_and(amount = 150) from public.xp_ledger where kind = 'weekly_bonus'), 'the bonus is +150 XP');
 select pg_temp.expect(public.grant_weekly_bonuses() = 0, 'running the job again grants nothing');
 update public.members set weekly_target = 3 where id = '55555555-0000-0000-0000-000000000000';
+
+-- TV dashboard and admin tools (week 5) -------------------------------------------------
+-- Stand-in for Supabase Realtime's realtime.send, so we can see what the TV gets.
+reset role;
+create schema realtime;
+create table realtime.sent (payload jsonb, event text, topic text, id serial);
+create function realtime.send(p jsonb, e text, t text, priv boolean default true) returns void
+language sql as $$ insert into realtime.sent (payload, event, topic) values (p, e, t) $$;
+
+-- B opts in to the TV with a nickname; D doesn't.
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select public.update_my_profile('Bea', 'Bee', true);
+
+-- Who can see the dashboard
+select pg_temp.act_as(null);
+select pg_temp.expect_error($$ select public.get_tv_dashboard() $$, 'anon reads the TV dashboard');
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.get_tv_dashboard() $$, 'a member reads the TV dashboard');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select (d ->> 'today_count')::int >= 1 and (d ->> 'monthly_goal')::int = 1000
+          and d ->> 'gym_name' = 'Pilot Gym'
+          and jsonb_path_query_array(d, '$.streakers[*].name') = '["Bee"]'::jsonb
+          and jsonb_array_length(d -> 'streakers' -> 0 -> 'days') >= 3
+          and not (d::text like '%Bea%') and not (d::text like '%Dee%')
+   from public.get_tv_dashboard() d),
+  'TV sees counts and only opted-in nicknames with their days, no full names');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select pg_temp.expect(
+  (select (d ->> 'today_count')::int = 0 and d -> 'streakers' = '[]'::jsonb from public.get_tv_dashboard() d),
+  'staff at another gym see only their own gym');
+
+-- Live TV events: a check-in sends the count, and the nickname only if opted in
+reset role;
+truncate realtime.sent;
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select topic = 'tv:00000000-0000-0000-0000-000000000001' and event = 'check_in'
+          and payload ->> 'name' = 'Bee' and (payload ->> 'today_count')::int >= 1
+   from realtime.sent order by id desc limit 1),
+  'an opted-in member''s check-in sends their nickname to the gym''s TV channel');
+update public.members set show_on_tv = false where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select payload -> 'name' = 'null'::jsonb from realtime.sent order by id desc limit 1),
+  'no name on the TV once the member opts out');
+update public.members set show_on_tv = true where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+
+-- Void a check-in
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error(
+  $$ select public.void_check_in((select id from public.check_ins limit 1), 'x') $$,
+  'a member voids a check-in');
+select pg_temp.expect_error($$ insert into public.closure_weeks (gym_id, week_start) values
+  ('00000000-0000-0000-0000-000000000001', '2026-12-21') $$, 'a member writes closure_weeks directly');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select pg_temp.expect_error(
+  $$ select public.void_check_in((select id from public.check_ins c where c.gym_id = '00000000-0000-0000-0000-000000000001' limit 1), 'x') $$,
+  'staff at another gym void this gym''s check-in');
+
+-- B's week of Nov 9: Mon, Fri, Sun counted (Wed voided), bonus granted. Give
+-- Friday its +50 as a scan would have, then void Friday: the day's +50 and the
+-- week's +150 go back.
+reset role;
+insert into public.xp_ledger (gym_id, member_id, amount, kind, ref)
+values ('00000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000000', 50, 'check_in', '2026-11-13');
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect_error(
+  $$ select public.void_check_in((select id from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and day_key = '2026-11-13'), ' ') $$,
+  'void without a reason');
+select pg_temp.expect(
+  public.void_check_in(
+    (select id from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and day_key = '2026-11-13'),
+    'Scanned from home') ->> 'xp_removed' = '200',
+  'voiding a counted day of a finished, met week takes back 50 + 150 XP');
+select pg_temp.expect_error(
+  $$ select public.void_check_in((select id from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and day_key = '2026-11-13'), 'again') $$,
+  'voiding twice');
+reset role;
+select pg_temp.expect(
+  public.check_in_day_xp('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-13') = 0
+  and public.weekly_bonus_xp('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-09') = 0
+  and (select voided_by = '55555555-0000-0000-0000-000000000000' and void_reason = 'Scanned from home'
+       from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and day_key = '2026-11-13')
+  and (select count(*) = 2 from public.xp_ledger
+       where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and kind = 'adjustment'
+         and created_by = '55555555-0000-0000-0000-000000000000' and amount < 0),
+  'void records who and why, and adds two negative adjustments');
+select pg_temp.expect(public.grant_weekly_bonuses() = 0, 'bonus job doesn''t re-grant a week that is no longer met');
+-- A late offline scan for Saturday makes the week met again: the job gives the bonus back.
+insert into public.check_ins (gym_id, member_id, checked_in_at, day_key, counted, method)
+values ('00000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000000',
+        '2026-11-14 07:00+08', '2026-11-14', true, 'qr');
+select pg_temp.expect(public.grant_weekly_bonuses() = 1, 'bonus job gives back a bonus once the week is met again');
+select pg_temp.expect(public.grant_weekly_bonuses() = 0, '... only once');
+select pg_temp.expect(public.weekly_bonus_xp('bbbbbbbb-0000-0000-0000-000000000000', '2026-11-09') = 150,
+  'the week holds exactly +150 again');
+
+-- D's check-in today: void it, then D checks in again. The day frees up and the +50 comes back once.
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  public.void_check_in(
+    (select id from public.check_ins where member_id = 'dddddddd-0000-0000-0000-000000000000'
+       and day_key = (now() at time zone 'Asia/Manila')::date and counted),
+    'Wrong person') ->> 'xp_removed' = '50',
+  'voiding today''s check-in takes back its 50 XP');
+select pg_temp.expect(
+  public.manual_check_in('dddddddd-0000-0000-0000-000000000000', 'Phone dead') ->> 'outcome' = 'counted',
+  'a voided check-in frees the day');
+select pg_temp.expect(
+  public.manual_check_in('dddddddd-0000-0000-0000-000000000000', 'Phone dead') ->> 'outcome' = 'already_counted',
+  '... and only once');
+reset role;
+select pg_temp.expect(
+  public.check_in_day_xp('dddddddd-0000-0000-0000-000000000000', (now() at time zone 'Asia/Manila')::date) = 50,
+  'the day holds exactly +50 again');
+select pg_temp.expect(
+  (select payload ->> 'name' is null from realtime.sent where event = 'refresh' order by id desc limit 1),
+  'a void tells the TV to refresh');
+
+-- Monthly goal (staff) and closure weeks (admin)
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_monthly_goal(10) $$, 'a member sets the monthly goal');
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_monthly_goal(-1) $$, 'a negative monthly goal');
+select public.set_monthly_goal(400);
+select pg_temp.expect_error($$ select public.set_closure_week('2026-12-21', true, 'Christmas') $$,
+  'staff mark a closure week (admins only)');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select public.set_monthly_goal(7);
+reset role;
+select pg_temp.expect(
+  (select array_agg(monthly_visit_goal order by name) from public.gyms) = array[7, 400],
+  'staff set their own gym''s monthly goal only');
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_closure_week('2026-12-22', true, 'Christmas') $$,
+  'a closure week that doesn''t start on Monday');
+select public.set_closure_week('2026-12-21', true, 'Christmas');
+select public.set_closure_week('2026-12-21', true, 'Christmas break');
+select public.set_closure_week('2026-12-28', true, 'New Year');
+select public.set_closure_week('2026-12-28', false, null);
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select array_agg(week_start::text || ' ' || reason) from public.closure_weeks where week_start >= '2026-12-01')
+    = array['2026-12-21 Christmas break'],
+  'admin marks, renames and unmarks closure weeks; members can see them');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select d -> 'closure_weeks' @> '["2026-12-21"]'::jsonb and not d -> 'closure_weeks' @> '["2026-12-28"]'::jsonb and (d ->> 'monthly_goal')::int = 400
+   from public.get_tv_dashboard() d),
+  'the TV gets closure weeks and the new goal');
+reset role;
+drop function realtime.send(jsonb, text, text, boolean);
+drop table realtime.sent;
+drop schema realtime;
 
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.

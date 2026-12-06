@@ -99,3 +99,46 @@ export function weekStrip(input: { checkIns: readonly CheckInRecord[]; now: Date
     return { day, label, visited: visited.has(day), today: day === today, future: day > today };
   });
 }
+
+/** A member who opted in to the TV, with what their streak needs. */
+export interface TvStreaker {
+  name: string;
+  weeklyTarget: number;
+  joinedAt: Date;
+  /** Counted, non-voided check-in days (YYYY-MM-DD, Manila). */
+  days: readonly string[];
+}
+
+/**
+ * Top streaks for the TV: the same streak rule as the member home, highest
+ * first, ties by name. Members with no streak are left out.
+ */
+export function topStreaks(input: {
+  members: readonly TvStreaker[];
+  closureWeeks: readonly WeekKey[];
+  now: Date;
+  limit: number;
+}): { name: string; weeks: number }[] {
+  return input.members
+    .map((m) => ({
+      name: m.name,
+      weeks: currentStreak({
+        // Noon Manila: the day's instant, safely inside the right day.
+        checkIns: m.days.map((d) => ({ at: new Date(`${d}T12:00:00+08:00`) })),
+        weeklyTarget: m.weeklyTarget,
+        closureWeeks: input.closureWeeks,
+        joinedAt: m.joinedAt,
+        now: input.now,
+      }),
+    }))
+    .filter((s) => s.weeks > 0)
+    .sort((a, b) => b.weeks - a.weeks || a.name.localeCompare(b.name))
+    .slice(0, Math.max(0, input.limit));
+}
+
+/** The shared monthly goal bar: percent filled (0 to 100) and whether it's met. */
+export function monthlyGoalProgress(visits: number, goal: number): { percent: number; met: boolean } {
+  if (!(goal > 0)) return { percent: 0, met: false };
+  const v = Math.max(0, visits);
+  return { percent: Math.min(100, Math.floor((v / goal) * 100)), met: v >= goal };
+}
