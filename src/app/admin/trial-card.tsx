@@ -6,8 +6,12 @@ const FAILURE_LABELS = {
   not_active: "member not approved yet",
 } as const;
 
-/** Week 6 staff trial: did scanning work this week? */
+/** Soft launch goal (week 7): this share of visits scanned by members themselves. */
+export const SCANNED_GOAL_PERCENT = 70;
+
+/** Staff trial (week 6) and soft launch (week 7): did scanning work this week? */
 export function TrialCard({ s }: { s: TrialSummary }) {
+  const goalMet = s.scannedPercent !== null && s.scannedPercent >= SCANNED_GOAL_PERCENT;
   const failureParts = (Object.keys(FAILURE_LABELS) as (keyof typeof FAILURE_LABELS)[])
     .filter((k) => s.failures[k] > 0)
     .map((k) => `${s.failures[k]} ${FAILURE_LABELS[k]}`);
@@ -37,9 +41,12 @@ export function TrialCard({ s }: { s: TrialSummary }) {
           Why staff checked people in: {s.manualReasons.map((r) => `${r.reason} (${r.count})`).join(", ")}
         </p>
       )}
-      <p className="muted small" style={{ margin: "10px 0 0" }}>
-        Trial goal: a full week with no failed scans. If the camera can&apos;t read the TV, check the member in
-        with the reason &quot;TV code not working&quot; so it shows up here.
+      <p className={goalMet ? "success small" : "muted small"} style={{ margin: "10px 0 0" }}>
+        Soft launch goal: {SCANNED_GOAL_PERCENT}%+ of visits scanned{goalMet ? " ✓" : ""}.
+      </p>
+      <p className="muted small" style={{ margin: "6px 0 0" }}>
+        For an honest number, check in by hand every app member you see in the logbook who didn&apos;t scan (reason
+        &quot;Forgot to scan&quot;). Camera couldn&apos;t read the TV? Use &quot;TV code not working&quot;.
       </p>
     </div>
   );

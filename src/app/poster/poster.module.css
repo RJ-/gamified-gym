@@ -1,0 +1,134 @@
+/* A4 portrait, black on white so it prints well on any printer. */
+.sheet {
+  max-width: 190mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #fff;
+  color: #111;
+  min-height: 100vh;
+}
+
+.eyebrow {
+  margin: 4mm 0 0;
+  font-size: 14pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b7791f;
+}
+
+.title {
+  margin: 2mm 0;
+  font-size: 34pt;
+  line-height: 1.05;
+}
+
+.lead {
+  margin: 0 0 8mm;
+  font-size: 15pt;
+}
+
+.qrRow {
+  display: flex;
+  gap: 8mm;
+  align-items: center;
+}
+
+.qrBlock {
+  flex: 0 0 75mm;
+  text-align: center;
+}
+
+.qr {
+  width: 75mm;
+  aspect-ratio: 1;
+  border: 1mm solid #111;
+  border-radius: 4mm;
+  overflow: hidden;
+  background: #fff;
+}
+
+.qr svg {
+  width: 100%;
+  height: 100%;
+}
+
+.url {
+  margin: 2mm 0 0;
+  font-size: 11pt;
+  word-break: break-all;
+}
+
+.warning {
+  margin: 2mm 0 0;
+  font-size: 10pt;
+  color: #b42318;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 7mm;
+  font-size: 15pt;
+  line-height: 1.35;
+}
+
+.steps li {
+  margin-bottom: 4mm;
+}
+
+.habit {
+  margin: 10mm 0 6mm;
+  padding: 5mm 6mm;
+  border: 1mm solid #111;
+  border-radius: 4mm;
+  background: #fff4dc;
+  font-size: 14pt;
+}
+
+.habit p {
+  margin: 0;
+}
+
+.habitTitle {
+  font-size: 22pt;
+  font-weight: 800;
+  margin-bottom: 2mm !important;
+}
+
+.facts {
+  display: flex;
+  gap: 6mm;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6mm;
+  font-size: 13pt;
+}
+
+.facts li {
+  flex: 1;
+  border: 0.5mm solid #999;
+  border-radius: 3mm;
+  padding: 3mm;
+  text-align: center;
+}
+
+.small {
+  font-size: 11pt;
+  color: #444;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+
+  .sheet {
+    padding: 0;
+    min-height: auto;
+  }
+}

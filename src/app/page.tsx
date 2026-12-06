@@ -263,6 +263,7 @@ function Footer({ signedIn = false, staff = false }: { signedIn?: boolean; staff
     <nav className="nav">
       {signedIn && <Link href="/profile">Profile</Link>}
       {staff && <Link href="/admin">Admin</Link>}
+      <Link href="/how">How it works</Link>
       <Link href="/privacy">Privacy</Link>
       {signedIn && (
         <form action={signOut}>

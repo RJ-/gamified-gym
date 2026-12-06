@@ -33,6 +33,8 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/login` | anyone         | Continue with Google |
 | `/profile` | members      | Nickname, TV opt-in, sign out, delete account |
 | `/privacy` | anyone       | Privacy notice (RA 10173) |
+| `/how`   | anyone         | "How it works" for new members; numbers come from `src/lib/rules` |
+| `/poster` | anyone        | Printable A4 poster: QR to the app (current origin; warns on preview URLs), install steps |
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
 | `/api/check-in` | members | POST a scanned code (`check_in_with_code`); used live and by the offline queue |
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
@@ -142,6 +144,13 @@ plan doc in the same PR.
   IPv4), gpg-encrypted with `BACKUP_PASSPHRASE`, uploaded as a 90-day
   artifact, then a restore check. The repo is PUBLIC: never upload or commit
   an unencrypted dump.
+
+## Soft launch (week 7)
+
+- No schema change. `/poster` + `/how`, and the `/admin` 7-day card shows the
+  70% scanned goal (`SCANNED_GOAL_PERCENT`). % scanned = QR / (QR + manual)
+  counted visits, so staff check in by hand every app member who forgot.
+  Guide: `docs/soft-launch.md`.
 
 ## Auth
 
