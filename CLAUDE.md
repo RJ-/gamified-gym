@@ -170,7 +170,7 @@ plan doc in the same PR.
   on `/tv` and `/poster`; the share card embeds it from `src/lib/brand-logo.ts`.
 - Share card: `/profile` previews `/api/share-card` and shares it with the
   Web Share API (files), else downloads it. Shows nickname or first name
-  (hideable), streak, level, XP, this week, badge. No public page or URL.
+  (hideable), streak, level, XP, this week, badge; footer tags the gym's Facebook `GYM_FB_HANDLE` (@fitnesslabgoa). No public page or URL.
   Stats come from `loadMemberStats()` (`src/lib/member-stats.ts`), the same
   as the home page; helpers in `src/lib/founding.ts`.
 

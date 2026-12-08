@@ -1,5 +1,5 @@
 import { LOGO_DATA_URL } from "@/lib/brand-logo";
-import { APP_NAME } from "@/lib/config";
+import { GYM_FB_HANDLE } from "@/lib/config";
 import { XP_PER_LEVEL } from "@/lib/rules";
 
 /** Portrait 4:5: fits Facebook, Instagram and Messenger without cropping. */
@@ -179,7 +179,7 @@ export function ShareCard(d: ShareCardData) {
         }}
       >
         <div>Scan in. Keep your streak.</div>
-        <div style={{ color: C.text, fontWeight: 700 }}>{d.gymName ?? APP_NAME}</div>
+        <div style={{ color: C.text, fontWeight: 700 }}>{GYM_FB_HANDLE}</div>
       </div>
     </div>
   );
