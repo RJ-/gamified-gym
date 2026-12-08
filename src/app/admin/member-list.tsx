@@ -6,7 +6,7 @@ import { manualCheckIn, setMemberRole, setMemberStatus } from "./actions";
 
 const MANUAL_REASONS = ["Phone dead or no data", "No smartphone", "Forgot to scan", "TV code not working"];
 
-type Row = Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "created_at">;
+type Row = Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "created_at">;
 
 function joinedOn(iso: string) {
   return new Date(iso).toLocaleDateString("en-PH", {
@@ -39,6 +39,7 @@ function MemberRow({ m, myId, isAdmin, inToday }: { m: Row; myId: string; isAdmi
         <strong>{m.full_name || "(no name)"}</strong>
         {m.nickname && <span className="muted"> · {m.nickname}</span>}
         {m.role !== "member" && <span className="badge">{m.role}</span>}
+        {m.founding_member && m.role !== "display" && <span className="badge badge-founding">★ founding</span>}
         {isMe && <span className="badge">you</span>}
         {inToday && <span className="badge badge-good">in today</span>}
         <div className="muted small">Joined {joinedOn(m.created_at)}</div>

@@ -9,7 +9,7 @@ export interface TvDashboardResponse {
   monthlyGoal: number;
   goalPercent: number;
   goalMet: boolean;
-  topStreaks: { name: string; weeks: number }[];
+  topStreaks: { name: string; weeks: number; founding: boolean }[];
 }
 
 const TOP_STREAKS = 5;
@@ -20,7 +20,7 @@ interface DashboardRow {
   month_count: number;
   monthly_goal: number;
   closure_weeks: string[];
-  streakers: { name: string; weekly_target: number; joined_at: string; days: string[] }[];
+  streakers: { name: string; founding?: boolean; weekly_target: number; joined_at: string; days: string[] }[];
 }
 
 /**
@@ -40,6 +40,7 @@ export async function GET() {
   const d = data as DashboardRow;
   const members: TvStreaker[] = d.streakers.map((s) => ({
     name: s.name,
+    founding: s.founding === true,
     weeklyTarget: s.weekly_target,
     joinedAt: new Date(s.joined_at),
     days: s.days,

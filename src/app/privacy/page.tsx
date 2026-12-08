@@ -37,6 +37,11 @@ export default function PrivacyPage() {
           Other members see nothing about you, unless you turn on &quot;Show me on the TV&quot;. Then
           your nickname (never your full name) can appear on the gym TV.
         </li>
+        <li>
+          The share card on your profile is made only for you. Nobody else sees it unless you share
+          it yourself. It shows your streak, level and XP, and your nickname or first name only if
+          you leave that on.
+        </li>
       </ul>
 
       <h2>Where it is kept</h2>

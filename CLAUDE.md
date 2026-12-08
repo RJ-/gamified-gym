@@ -40,6 +40,7 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
 | `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks (`get_tv_dashboard` + `topStreaks`) |
 | `/api/tv/live` | display / staff | The account's own access token + `tv:<gym id>` topic for the Realtime banner |
+| `/api/share-card` | members     | The member's own share card PNG (`next/og`), never cached; `?name=0` hides the name |
 
 ## Gym constraints (from the owner)
 
@@ -84,7 +85,8 @@ plan doc in the same PR.
   that checks the caller (`join_gym`, `update_my_profile`,
   `set_member_status`, `set_member_role`, `delete_my_account`,
   `get_tv_secrets`, `check_in_with_code`, `manual_check_in`, `void_check_in`,
-  `set_monthly_goal`, `set_closure_week`, `get_tv_dashboard`). anon gets no
+  `set_monthly_goal`, `set_closure_week`, `get_tv_dashboard`,
+  `set_founding_cutoff`). anon gets no
   table or function access. New policies or functions need a test in
   `supabase/tests/rls_policies.sql`.
 - No service role key in the app. Server code uses the user's session
@@ -151,6 +153,22 @@ plan doc in the same PR.
   70% scanned goal (`SCANNED_GOAL_PERCENT`). % scanned = QR / (QR + manual)
   counted visits, so staff check in by hand every app member who forgot.
   Guide: `docs/soft-launch.md`.
+
+## Founding badge + share card (before soft launch)
+
+- `gyms.founding_until` (default 2027-01-01 00:00 Manila) is when founding
+  sign-ups close; admins set the last day with `set_founding_cutoff` on
+  `/admin`. A `before insert` trigger on `members` sets `founding_member`
+  from `created_at`; nothing ever updates it, so the badge is permanent.
+  The migration made every earlier member a founder.
+- Shown on home, `/profile`, the `/admin` list, and on the TV only beside an
+  opted-in nickname (`founding` in `get_tv_dashboard` streakers and in the
+  `tv_notify` payload; the 3-arg `tv_notify` forwards to the 4-arg one).
+- Share card: `/profile` previews `/api/share-card` and shares it with the
+  Web Share API (files), else downloads it. Shows nickname or first name
+  (hideable), streak, level, XP, this week, badge. No public page or URL.
+  Stats come from `loadMemberStats()` (`src/lib/member-stats.ts`), the same
+  as the home page; helpers in `src/lib/founding.ts`.
 
 ## Auth
 

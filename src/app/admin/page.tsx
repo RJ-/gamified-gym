@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { addWeeks, dayKey, monthKey, weekKey } from "@/lib/rules/time";
-import { CheckInList, ClosureWeeks, MonthlyGoalForm, type CheckInRow, type ClosureRow } from "./admin-tools";
+import { CheckInList, ClosureWeeks, FoundingCutoff, MonthlyGoalForm, type CheckInRow, type ClosureRow } from "./admin-tools";
+import { foundingWindow } from "@/lib/founding";
 import { lastSevenDays, trialSummary, type FailureOutcome, type TrialCheckIn } from "@/lib/trial";
 import { MemberList } from "./member-list";
 import { TrialCard } from "./trial-card";
@@ -53,7 +54,7 @@ async function Admin() {
   const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes, weekRes, failRes] = await Promise.all([
     viewer.supabase
       .from("members")
-      .select("id, full_name, nickname, role, status, created_at")
+      .select("id, full_name, nickname, role, status, founding_member, created_at")
       .order("created_at", { ascending: false }),
     viewer.supabase
       .from("check_ins")
@@ -67,7 +68,7 @@ async function Admin() {
       .gte("day_key", since)
       .order("checked_in_at", { ascending: false })
       .limit(200),
-    viewer.supabase.from("gyms").select("monthly_visit_goal").eq("id", me.gym_id).maybeSingle(),
+    viewer.supabase.from("gyms").select("monthly_visit_goal, founding_until").eq("id", me.gym_id).maybeSingle(),
     viewer.supabase
       .from("check_ins")
       .select("id", { count: "exact", head: true })
@@ -92,7 +93,12 @@ async function Admin() {
   ]);
   if (error) return <div className="card error">Couldn&apos;t load members. Please refresh.</div>;
 
-  const rows = (data ?? []) as Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "created_at">[];
+  const rows = (data ?? []) as Pick<
+    Member,
+    "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "created_at"
+  >[];
+  const founding = foundingWindow((gymRes.data?.founding_until as string | null) ?? null, now);
+  const founders = rows.filter((m) => m.founding_member && m.role !== "display").length;
   const names = new Map(rows.map((m) => [m.id, m.full_name || m.nickname || "(no name)"]));
   const recent = (recentRes.data ?? []).map((c) => ({ ...c, name: names.get(c.member_id) ?? "(deleted)" })) as CheckInRow[];
   const inToday = (todayRes.data ?? []).map((r) => r.member_id as string);
@@ -112,6 +118,7 @@ async function Admin() {
       />
       <MonthlyGoalForm goal={gymRes.data?.monthly_visit_goal ?? 0} monthCount={monthRes.count ?? 0} />
       {isAdmin && <ClosureWeeks rows={(closuresRes.data ?? []) as ClosureRow[]} />}
+      {isAdmin && <FoundingCutoff lastDay={founding.lastDay} open={founding.open} founders={founders} />}
     </>
   );
 }

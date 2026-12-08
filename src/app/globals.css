@@ -232,7 +232,8 @@ input:disabled {
   opacity: 0.6;
 }
 
-.form label.check {
+.form label.check,
+label.check {
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -337,6 +338,39 @@ details summary {
 
 .result-saved {
   border-color: var(--accent);
+}
+
+.badge-founding {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Founding Member badge on the home page and profile. */
+.founding-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: rgba(245, 184, 61, 0.12);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.share-preview {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2, #20242d);
+  object-fit: cover;
 }
 
 .badge-good {

@@ -54,6 +54,14 @@ export default function HowItWorks() {
         check in, and on the top streaks list. It&apos;s off unless you turn it on.
       </p>
 
+      <h2>6. Founding members and sharing</h2>
+      <p>
+        Everyone who joins during the soft launch gets a permanent <b>★ Founding member</b> badge on
+        their profile and next to their nickname on the TV. Want to brag? Open your{" "}
+        <Link href="/profile">profile</Link> and tap <b>Share</b> to post a picture of your streak and
+        level to Facebook, Messenger or Instagram.
+      </p>
+
       <h2>Tips</h2>
       <ul>
         <li>
