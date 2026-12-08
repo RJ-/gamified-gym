@@ -3,15 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { DeleteAccountForm, ProfileForm } from "@/components/member-forms";
+import { ShareCardPanel } from "@/components/share-card-panel";
 import { getViewer } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
+import { shareCaption, shareCardName } from "@/lib/founding";
+import { loadMemberStats } from "@/lib/member-stats";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Profile` };
 
 export default function ProfilePage() {
   return (
     <main className="page">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Your profile</h1>
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <Profile />
@@ -41,9 +45,36 @@ async function Profile() {
       </div>
     );
   }
+  const canShare = member.status === "active" && member.role !== "display";
+  const [stats, gymRes] = canShare
+    ? await Promise.all([
+        loadMemberStats(viewer.supabase, member),
+        viewer.supabase.from("gyms").select("name").eq("id", member.gym_id).maybeSingle(),
+      ])
+    : [null, null];
   return (
     <>
       {viewer.email && <p className="muted small">Signed in as {viewer.email}</p>}
+      {member.founding_member && member.role !== "display" && (
+        <div className="card">
+          <span className="founding-badge">★ Founding member</span>
+          <p className="muted small" style={{ marginBottom: 0 }}>
+            You joined during the soft launch. This badge is yours for good, on your share card
+            and next to your nickname on the gym TV (if you turned that on).
+          </p>
+        </div>
+      )}
+      {stats && (
+        <ShareCardPanel
+          hasName={shareCardName(member, true) !== null}
+          caption={shareCaption({
+            gymName: (gymRes?.data?.name as string | undefined) ?? null,
+            level: stats.level.level,
+            streak: stats.streak,
+            founding: member.founding_member,
+          })}
+        />
+      )}
       <ProfileForm
         fullName={member.full_name}
         canEditName={member.status === "pending"}

@@ -232,7 +232,8 @@ input:disabled {
   opacity: 0.6;
 }
 
-.form label.check {
+.form label.check,
+label.check {
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -339,6 +340,39 @@ details summary {
   border-color: var(--accent);
 }
 
+.badge-founding {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Founding Member badge on the home page and profile. */
+.founding-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: rgba(245, 184, 61, 0.12);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.share-preview {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2, #20242d);
+  object-fit: cover;
+}
+
 .badge-good {
   background: rgba(74, 222, 128, 0.15);
   color: var(--good);
@@ -426,4 +460,16 @@ details summary {
   padding: 6px 0;
   border-radius: 8px;
   background: var(--surface-2);
+}
+
+/* Gym logo at the top of each page */
+.brand {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.brand img {
+  display: block;
+  width: 72px;
+  height: 72px;
 }

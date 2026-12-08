@@ -229,3 +229,25 @@
   color: var(--muted);
 }
 
+
+/* Founding Member badge: a gold star after the name. */
+.foundingStar {
+  color: var(--accent);
+}
+
+.foundingTag {
+  display: block;
+  margin-top: 0.8vh;
+  font-size: 2.8vh;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Gym logo above the QR code. */
+.tvLogo {
+  display: block;
+  width: 11vh;
+  height: 11vh;
+  margin: -1vh auto;
+}

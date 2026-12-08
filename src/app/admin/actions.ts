@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { friendlyDbError, getViewer, isStaff } from "@/lib/auth";
+import { isDayKey } from "@/lib/founding";
 import { weekKeyOfDay } from "@/lib/rules/time";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -125,4 +126,17 @@ export async function setClosureWeek(day: string, closed: boolean, reason: strin
   if (error) return { ok: false, message: friendlyDbError(error) };
   refresh();
   return { ok: true, message: closed ? "Week marked as closed." : "Removed." };
+}
+
+/** Admin: the last day (Manila) that new sign-ups still become founding members. */
+export async function setFoundingCutoff(lastDay: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.kind !== "signed_in" || viewer.member?.role !== "admin" || !isStaff(viewer.member)) {
+    return { ok: false, message: "Admins only." };
+  }
+  if (!isDayKey(lastDay)) return { ok: false, message: "Pick a date." };
+  const { error } = await viewer.supabase.rpc("set_founding_cutoff", { p_last_day: lastDay });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  refresh();
+  return { ok: true, message: "Saved. People who already have the badge keep it." };
 }

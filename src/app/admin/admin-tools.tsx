@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { setClosureWeek, setMonthlyGoal, voidCheckIn } from "./actions";
+import { setClosureWeek, setFoundingCutoff, setMonthlyGoal, voidCheckIn } from "./actions";
 
 const VOID_REASONS = ["Not at the gym (scanned from outside)", "Wrong person", "Duplicate / test", "Other"];
 
@@ -239,6 +239,55 @@ export function ClosureWeeks({ rows }: { rows: ClosureRow[] }) {
         />
         <button className="button small-button" disabled={pending || !day}>
           Mark closed
+        </button>
+      </form>
+      {message}
+    </div>
+  );
+}
+
+const dayFmt = new Intl.DateTimeFormat("en-PH", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+/** Admin: when founding sign-ups close, and how many founders there are. */
+export function FoundingCutoff({
+  lastDay,
+  open,
+  founders,
+}: {
+  lastDay: string | null;
+  open: boolean;
+  founders: number;
+}) {
+  const { pending, run, message } = useAction();
+  const [value, setValue] = useState(lastDay ?? "");
+  return (
+    <div className="card">
+      <p className="eyebrow">Founding members</p>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        <b>{founders}</b> founding {founders === 1 ? "member" : "members"}.{" "}
+        {lastDay
+          ? open
+            ? `Everyone who signs up until ${dayFmt.format(new Date(`${lastDay}T00:00:00Z`))} gets the badge.`
+            : `Closed after ${dayFmt.format(new Date(`${lastDay}T00:00:00Z`))}.`
+          : "Closed."}{" "}
+        The badge is permanent: moving this date never takes it away. To close it now, pick yesterday.
+      </p>
+      <form
+        className="manual"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => setFoundingCutoff(value));
+        }}
+      >
+        <input
+          type="date"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="Last day for founding sign-ups"
+          style={{ maxWidth: 180 }}
+        />
+        <button className="button small-button" disabled={pending || !value || value === lastDay}>
+          Save last day
         </button>
       </form>
       {message}

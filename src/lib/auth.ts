@@ -13,11 +13,13 @@ export interface Member {
   weekly_target: number;
   role: Role;
   status: Status;
+  /** Founding Member badge: joined before the gym's founding cutoff. Permanent. */
+  founding_member: boolean;
   created_at: string;
 }
 
 export const MEMBER_COLUMNS =
-  "id, gym_id, full_name, nickname, show_on_tv, weekly_target, role, status, created_at";
+  "id, gym_id, full_name, nickname, show_on_tv, weekly_target, role, status, founding_member, created_at";
 
 export type Viewer =
   | { kind: "not_configured" }

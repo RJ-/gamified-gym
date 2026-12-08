@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Privacy notice` };
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: `${APP_NAME} · Privacy notice` };
 export default function PrivacyPage() {
   return (
     <main className="page prose">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Privacy notice</h1>
       <p className="muted small">Version {PRIVACY_NOTICE_VERSION}</p>
 
@@ -36,6 +37,11 @@ export default function PrivacyPage() {
         <li>
           Other members see nothing about you, unless you turn on &quot;Show me on the TV&quot;. Then
           your nickname (never your full name) can appear on the gym TV.
+        </li>
+        <li>
+          The share card on your profile is made only for you. Nobody else sees it unless you share
+          it yourself. It shows your streak, level and XP, and your nickname or first name only if
+          you leave that on.
         </li>
       </ul>
 

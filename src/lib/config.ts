@@ -1,5 +1,7 @@
 /** Display name until the gym picks a real one. */
-export const APP_NAME = "Gamified Gym";
+export const APP_NAME = "Fitness Lab";
+/** The gym's Facebook username, on the share card so posts can tag it. */
+export const GYM_FB_HANDLE = "@fitnesslabgoa";
 
 /**
  * Public Supabase settings. Both are safe in the browser (RLS protects the

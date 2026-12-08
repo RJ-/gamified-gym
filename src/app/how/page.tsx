@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
+import { Brand } from "@/components/brand";
 import {
   DEFAULT_WEEKLY_TARGET,
   XP_PER_CHECK_IN,
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: `${APP_NAME} · How it works` };
 export default function HowItWorks() {
   return (
     <main className="page prose">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>How it works</h1>
 
       <h2>1. Scan every visit</h2>
@@ -52,6 +53,14 @@ export default function HowItWorks() {
       <p>
         Turn on <b>Show me on the TV</b> in your <Link href="/profile">profile</Link> and your nickname shows when you
         check in, and on the top streaks list. It&apos;s off unless you turn it on.
+      </p>
+
+      <h2>6. Founding members and sharing</h2>
+      <p>
+        Everyone who joins during the soft launch gets a permanent <b>★ Founding member</b> badge on
+        their profile and next to their nickname on the TV. Want to brag? Open your{" "}
+        <Link href="/profile">profile</Link> and tap <b>Share</b> to post a picture of your streak and
+        level to Facebook, Messenger or Instagram.
       </p>
 
       <h2>Tips</h2>

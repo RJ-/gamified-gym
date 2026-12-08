@@ -376,7 +376,7 @@ select pg_temp.expect_error($$ select public.get_tv_dashboard() $$, 'a member re
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
 select pg_temp.expect(
   (select (d ->> 'today_count')::int >= 1 and (d ->> 'monthly_goal')::int = 1000
-          and d ->> 'gym_name' = 'Pilot Gym'
+          and d ->> 'gym_name' = 'Fitness Lab'
           and jsonb_path_query_array(d, '$.streakers[*].name') = '["Bee"]'::jsonb
           and jsonb_array_length(d -> 'streakers' -> 0 -> 'days') >= 3
           and not (d::text like '%Bea%') and not (d::text like '%Dee%')
@@ -491,7 +491,7 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
 select public.set_monthly_goal(7);
 reset role;
 select pg_temp.expect(
-  (select array_agg(monthly_visit_goal order by name) from public.gyms) = array[7, 400],
+  (select array_agg(monthly_visit_goal order by id desc) from public.gyms) = array[7, 400],
   'staff set their own gym''s monthly goal only');
 select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
 select pg_temp.expect_error($$ select public.set_closure_week('2026-12-22', true, 'Christmas') $$,
@@ -542,6 +542,83 @@ select pg_temp.expect(
   '... and is logged');
 select pg_temp.act_as(null);
 select pg_temp.expect_error($$ select count(*) from public.scan_failures $$, 'anon reads scan_failures');
+
+-- Founding members ------------------------------------------------------------------
+-- Only an active admin sets the last day of founding sign-ups.
+select pg_temp.act_as(null);
+select pg_temp.expect_error($$ select public.set_founding_cutoff('2030-01-31') $$, 'anon sets the founding cutoff');
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_founding_cutoff('2030-01-31') $$, 'a member sets the founding cutoff');
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_founding_cutoff('2030-01-31') $$, 'staff set the founding cutoff');
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.set_founding_cutoff(null) $$, 'a blank founding cutoff');
+select public.set_founding_cutoff('2030-01-31');
+reset role;
+select pg_temp.expect(
+  (select founding_until = '2030-02-01 00:00+08' from public.gyms where id = '00000000-0000-0000-0000-000000000001')
+  and (select founding_until is not distinct from '2027-01-01 00:00+08'
+       from public.gyms where id = '00000000-0000-0000-0000-000000000002'),
+  'the admin''s last day closes sign-ups at the end of that Manila day, only for their gym');
+
+-- Joining while open makes a founder.
+insert into auth.users values ('f0f0f0f0-0000-0000-0000-000000000000'), ('f1f1f1f1-0000-0000-0000-000000000000');
+select pg_temp.act_as('f0f0f0f0-0000-0000-0000-000000000000');
+select public.join_gym('Fia Founder', 'Fia', true, 'v1');
+select pg_temp.expect((select founding_member from public.members where id = auth.uid()),
+  'joining before the cutoff makes a founding member');
+
+-- Closed: new joiners are not founders, and earlier founders keep the badge.
+select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
+select public.set_founding_cutoff(((now() at time zone 'Asia/Manila')::date - 1));
+select pg_temp.act_as('f1f1f1f1-0000-0000-0000-000000000000');
+select public.join_gym('Late Lee', null, false, 'v1');
+select pg_temp.expect(not (select founding_member from public.members where id = auth.uid()),
+  'joining after the cutoff does not');
+reset role;
+select pg_temp.expect((select founding_member from public.members where id = 'f0f0f0f0-0000-0000-0000-000000000000'),
+  'moving the cutoff never takes a badge away');
+insert into auth.users values ('f2f2f2f2-0000-0000-0000-000000000000');
+insert into public.members (id, gym_id, full_name, founding_member, privacy_consent_at, privacy_notice_version)
+values ('f2f2f2f2-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000001', 'Sneaky', true, now(), 't');
+select pg_temp.expect(not (select founding_member from public.members where id = 'f2f2f2f2-0000-0000-0000-000000000000'),
+  'an insert can''t make itself a founder after the cutoff');
+select pg_temp.act_as('f1f1f1f1-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ update public.members set founding_member = true where id = auth.uid() $$,
+  'a member makes themselves a founder');
+
+-- The TV gets the founding flag next to opted-in nicknames only.
+reset role;
+update public.members set founding_member = true where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+create schema realtime;
+create table realtime.sent (payload jsonb, event text, topic text, id serial);
+create function realtime.send(p jsonb, e text, t text, priv boolean default true) returns void
+language sql as $$ insert into realtime.sent (payload, event, topic) values (p, e, t) $$;
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select payload ->> 'name' = 'Bee' and (payload ->> 'founding')::boolean
+   from realtime.sent order by id desc limit 1),
+  'a founder''s check-in tells the TV banner');
+update public.members set show_on_tv = false where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select payload -> 'name' = 'null'::jsonb and not (payload ->> 'founding')::boolean
+   from realtime.sent order by id desc limit 1),
+  'no founding flag on the TV without the opt-in');
+update public.members set show_on_tv = true where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+drop function realtime.send(jsonb, text, text, boolean);
+drop table realtime.sent;
+drop schema realtime;
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select jsonb_path_query_array(d, '$.streakers[*].founding') = '[true]'::jsonb
+   from public.get_tv_dashboard() d),
+  'the TV dashboard says which opted-in streakers are founders');
+reset role;
 
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.

@@ -4,21 +4,14 @@ import { signOut } from "@/app/login/actions";
 import { CheckIn } from "@/components/check-in";
 import { JoinForm } from "@/components/member-forms";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
-import { APP_NAME } from "@/lib/config";
-import {
-  currentStreak,
-  levelFor,
-  totalXp,
-  weeklyProgress,
-  weekStrip,
-  XP_PER_LEVEL,
-  type CheckInRecord,
-} from "@/lib/rules";
+import { loadMemberStats, type XpRow } from "@/lib/member-stats";
+import { weekStrip, XP_PER_LEVEL } from "@/lib/rules";
+import { Brand } from "@/components/brand";
 
 export default function MemberHome() {
   return (
     <main className="page">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <Home />
       </Suspense>
@@ -123,37 +116,8 @@ async function ActiveHome({
   member: Member;
   supabase: Extract<Awaited<ReturnType<typeof getViewer>>, { kind: "signed_in" }>["supabase"];
 }) {
-  // RLS returns only this member's rows.
-  const [checkInsRes, xpRes, closuresRes] = await Promise.all([
-    supabase
-      .from("check_ins")
-      .select("checked_in_at")
-      .eq("counted", true)
-      .is("voided_at", null)
-      .order("checked_in_at", { ascending: false })
-      .limit(800),
-    supabase
-      .from("xp_ledger")
-      .select("amount, kind, ref, reason, created_at")
-      .order("created_at", { ascending: false }),
-    supabase.from("closure_weeks").select("week_start"),
-  ]);
-
-  const checkIns: CheckInRecord[] = (checkInsRes.data ?? []).map((r) => ({
-    at: new Date(r.checked_in_at as string),
-  }));
   const now = new Date();
-  const progress = weeklyProgress({ checkIns, weeklyTarget: member.weekly_target, now });
-  const streak = currentStreak({
-    checkIns,
-    weeklyTarget: member.weekly_target,
-    closureWeeks: (closuresRes.data ?? []).map((r) => r.week_start as string),
-    joinedAt: new Date(member.created_at),
-    now,
-  });
-  const ledger = (xpRes.data ?? []) as XpRow[];
-  const xp = totalXp(ledger);
-  const level = levelFor(xp);
+  const { checkIns, progress, streak, ledger, xp, level } = await loadMemberStats(supabase, member, now);
   const strip = weekStrip({ checkIns, now });
   const daysLeft = strip.filter((d) => d.future || (d.today && !d.visited)).length;
   const need = progress.target - progress.done;
@@ -161,6 +125,13 @@ async function ActiveHome({
   return (
     <>
       <h1>Hi, {displayName(member)}</h1>
+      {member.founding_member && (
+        <p style={{ marginTop: -8 }}>
+          <Link href="/profile#share" className="founding-badge">
+            ★ Founding member
+          </Link>
+        </p>
+      )}
 
       <CheckIn />
 
@@ -234,14 +205,6 @@ async function ActiveHome({
       <Footer signedIn staff={isStaff(member)} />
     </>
   );
-}
-
-interface XpRow {
-  amount: number;
-  kind: "check_in" | "weekly_bonus" | "adjustment";
-  ref: string | null;
-  reason: string | null;
-  created_at: string;
 }
 
 const shortDate = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });

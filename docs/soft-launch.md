@@ -20,6 +20,12 @@ Ask in person at the front desk, or in the gym's group chat:
 > unang 30 founding members? Scan the poster by the TV, sign in with Google,
 > then show the screen at the front desk para ma-approve ka.
 
+Everyone who signs up before the founding cutoff (Dec 31, 2026 unless the
+admin changes it in `/admin` > **Founding members**) gets a permanent
+**★ Founding member** badge, shown on their profile, their share card and
+next to their nickname on the TV. Members can post a picture of their
+streak and level from **Profile > Share your progress**.
+
 When they show the "Waiting for approval" screen: open `/admin`, find them
 under **Waiting for approval**, match the name with the logbook, tap
 **Approve**. Then help them do their first scan and **Add to Home screen**.

@@ -183,6 +183,16 @@ No migration this week. Open `/poster` on the main site, print it on A4, and
 put it beside the TV, then follow [docs/soft-launch.md](docs/soft-launch.md).
 New members can read `/how` ("How it works", linked from the app).
 
+## Before soft launch: Founding Member badge and share card (2 minutes)
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261208000000_founding_members.sql` **before you merge**
+(the app reads the new `founding_member` column). It also renames the gym
+from the placeholder "Pilot Gym" to **Fitness Lab**. Everyone already signed up
+becomes a founding member; new sign-ups get the badge until the end of
+**Dec 31, 2026** (Manila). To change that date, open `/admin` >
+**Founding members** (admin account) and pick the last day.
+
 ## Backups: restoring one
 
 Only needed if the database is lost. On a computer with `gpg` and `psql`:

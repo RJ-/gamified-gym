@@ -103,6 +103,8 @@ export function weekStrip(input: { checkIns: readonly CheckInRecord[]; now: Date
 /** A member who opted in to the TV, with what their streak needs. */
 export interface TvStreaker {
   name: string;
+  /** Founding Member badge (joined before the founding cutoff). */
+  founding?: boolean;
   weeklyTarget: number;
   joinedAt: Date;
   /** Counted, non-voided check-in days (YYYY-MM-DD, Manila). */
@@ -118,10 +120,11 @@ export function topStreaks(input: {
   closureWeeks: readonly WeekKey[];
   now: Date;
   limit: number;
-}): { name: string; weeks: number }[] {
+}): { name: string; weeks: number; founding: boolean }[] {
   return input.members
     .map((m) => ({
       name: m.name,
+      founding: m.founding === true,
       weeks: currentStreak({
         // Noon Manila: the day's instant, safely inside the right day.
         checkIns: m.days.map((d) => ({ at: new Date(`${d}T12:00:00+08:00`) })),

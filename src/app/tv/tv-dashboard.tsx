@@ -19,6 +19,7 @@ const TOKEN_REUSE_MS = 20 * 60 * 1000;
 interface Welcome {
   id: number;
   name: string | null;
+  founding: boolean;
 }
 
 function loadCached(): TvDashboardResponse | null {
@@ -117,10 +118,11 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
       const channel = client
         .channel(first.topic, { config: { private: true } })
         .on("broadcast", { event: "check_in" }, ({ payload }) => {
-          const p = (payload ?? {}) as { name?: string | null; today_count?: number };
+          const p = (payload ?? {}) as { name?: string | null; founding?: boolean; today_count?: number };
           if (typeof p.today_count === "number") setToday(p.today_count);
           const name = typeof p.name === "string" && p.name.trim() ? p.name.trim() : null;
-          setQueue((q) => [...q, { id: nextId.current++, name }].slice(-10));
+          const founding = name !== null && p.founding === true;
+          setQueue((q) => [...q, { id: nextId.current++, name, founding }].slice(-10));
           refreshSoon(AFTER_CHECK_IN_MS);
         })
         .on("broadcast", { event: "refresh" }, ({ payload }) => {
@@ -167,9 +169,10 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
       <div className={`${styles.banner} ${current ? styles.bannerOn : ""}`} aria-live="polite">
         {current ? (
           current.name ? (
-            <>
+            <span>
               Welcome, <b>{current.name}</b>! 💪
-            </>
+              {current.founding && <span className={styles.foundingTag}>★ Founding member</span>}
+            </span>
           ) : (
             <>Checked in! ✓</>
           )
@@ -207,7 +210,14 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
           <ol className={styles.streaks}>
             {dash.topStreaks.map((s, i) => (
               <li key={`${s.name}-${i}`}>
-                <span className={styles.streakName}>{s.name}</span>
+                <span className={styles.streakName}>
+                  {s.name}
+                  {s.founding && (
+                    <span className={styles.foundingStar} title="Founding member" aria-label="Founding member">
+                      {" "}★
+                    </span>
+                  )}
+                </span>
                 <span className={styles.streakWeeks}>🔥 {s.weeks}</span>
               </li>
             ))}
