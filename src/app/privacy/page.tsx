@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Privacy notice` };
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: `${APP_NAME} · Privacy notice` };
 export default function PrivacyPage() {
   return (
     <main className="page prose">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Privacy notice</h1>
       <p className="muted small">Version {PRIVACY_NOTICE_VERSION}</p>
 

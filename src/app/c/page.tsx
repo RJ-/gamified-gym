@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
 import { CheckInFromLink } from "./check-in-from-link";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Check in` };
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: `${APP_NAME} · Check in` };
 export default function CheckInPage() {
   return (
     <main className="page">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Check in</h1>
       <CheckInFromLink />
       <nav className="nav">

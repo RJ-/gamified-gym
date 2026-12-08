@@ -461,3 +461,15 @@ details summary {
   border-radius: 8px;
   background: var(--surface-2);
 }
+
+/* Gym logo at the top of each page */
+.brand {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.brand img {
+  display: block;
+  width: 72px;
+  height: 72px;
+}

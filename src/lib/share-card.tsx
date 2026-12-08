@@ -1,3 +1,5 @@
+import { LOGO_DATA_URL } from "@/lib/brand-logo";
+import { APP_NAME } from "@/lib/config";
 import { XP_PER_LEVEL } from "@/lib/rules";
 
 /** Portrait 4:5: fits Facebook, Instagram and Messenger without cropping. */
@@ -48,7 +50,7 @@ function Stat({ value, label }: { value: string; label: string }) {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "36px 0",
+        padding: "26px 0",
         borderRadius: 32,
         background: C.surface,
         border: `2px solid ${C.border}`,
@@ -73,29 +75,21 @@ export function ShareCard(d: ShareCardData) {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        padding: "80px 80px 64px",
+        padding: "56px 80px 64px",
         background: `linear-gradient(160deg, ${C.surface2} 0%, ${C.bg} 55%)`,
         color: C.text,
         fontFamily: "sans-serif",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div
-          style={{
-            fontSize: 34,
-            letterSpacing: 4,
-            textTransform: "uppercase",
-            color: C.accent,
-            fontWeight: 700,
-          }}
-        >
-          {d.gymName ?? "Gamified Gym"}
-        </div>
-        <div style={{ fontSize: 30, color: C.muted }}>{d.dateLabel}</div>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginLeft: -12 }}>
+        {/* The logo already spells the gym's name; the footer repeats it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws plain <img> */}
+        <img src={LOGO_DATA_URL} width={190} height={190} alt="" />
+        <div style={{ fontSize: 30, color: C.muted, marginTop: 24 }}>{d.dateLabel}</div>
       </div>
 
       {d.founding && (
-        <div style={{ display: "flex", marginTop: 56 }}>
+        <div style={{ display: "flex", marginTop: 24 }}>
           <div
             style={{
               display: "flex",
@@ -119,10 +113,10 @@ export function ShareCard(d: ShareCardData) {
       <div
         style={{
           display: "flex",
-          fontSize: d.name ? 104 : 80,
+          fontSize: d.name ? 96 : 80,
           fontWeight: 800,
           lineHeight: 1.05,
-          marginTop: d.founding ? 40 : 72,
+          marginTop: d.founding ? 32 : 48,
         }}
       >
         {d.name ? d.name : "Showing up."}
@@ -140,15 +134,15 @@ export function ShareCard(d: ShareCardData) {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          marginTop: 64,
-          padding: "48px 0",
+          marginTop: 44,
+          padding: "36px 0",
           borderRadius: 40,
           background: C.accent,
           color: C.ink,
         }}
       >
         {/* No streak yet: show this week's sessions instead of a sad zero. */}
-        <div style={{ fontSize: 200, fontWeight: 900, lineHeight: 1 }}>
+        <div style={{ fontSize: 176, fontWeight: 900, lineHeight: 1 }}>
           {d.streak > 0 ? String(d.streak) : `${d.weekDone}/${d.weekTarget}`}
         </div>
         <div style={{ fontSize: 44, fontWeight: 700, marginTop: 8 }}>
@@ -185,7 +179,7 @@ export function ShareCard(d: ShareCardData) {
         }}
       >
         <div>Scan in. Keep your streak.</div>
-        <div style={{ color: C.text, fontWeight: 700 }}>Gamified Gym</div>
+        <div style={{ color: C.text, fontWeight: 700 }}>{d.gymName ?? APP_NAME}</div>
       </div>
     </div>
   );

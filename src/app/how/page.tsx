@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config";
+import { Brand } from "@/components/brand";
 import {
   DEFAULT_WEEKLY_TARGET,
   XP_PER_CHECK_IN,
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: `${APP_NAME} · How it works` };
 export default function HowItWorks() {
   return (
     <main className="page prose">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>How it works</h1>
 
       <h2>1. Scan every visit</h2>

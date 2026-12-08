@@ -164,6 +164,10 @@ plan doc in the same PR.
 - Shown on home, `/profile`, the `/admin` list, and on the TV only beside an
   opted-in nickname (`founding` in `get_tv_dashboard` streakers and in the
   `tv_notify` payload; the 3-arg `tv_notify` forwards to the 4-arg one).
+- Branding: the gym is **Fitness Lab** (`APP_NAME`). Logo files in
+  `public/brand/` (from the owner's upload), app icons in `public/icons/` and
+  `src/app/{icon,apple-icon}.png`, `<Brand />` at the top of each page, logo
+  on `/tv` and `/poster`; the share card embeds it from `src/lib/brand-logo.ts`.
 - Share card: `/profile` previews `/api/share-card` and shares it with the
   Web Share API (files), else downloads it. Shows nickname or first name
   (hideable), streak, level, XP, this week, badge. No public page or URL.

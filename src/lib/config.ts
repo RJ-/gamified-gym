@@ -1,5 +1,5 @@
 /** Display name until the gym picks a real one. */
-export const APP_NAME = "Gamified Gym";
+export const APP_NAME = "Fitness Lab";
 
 /**
  * Public Supabase settings. Both are safe in the browser (RLS protects the

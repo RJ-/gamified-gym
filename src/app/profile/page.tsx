@@ -8,13 +8,14 @@ import { getViewer } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { shareCaption, shareCardName } from "@/lib/founding";
 import { loadMemberStats } from "@/lib/member-stats";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Profile` };
 
 export default function ProfilePage() {
   return (
     <main className="page">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Your profile</h1>
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <Profile />

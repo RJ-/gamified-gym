@@ -54,8 +54,8 @@ describe("shareCardName", () => {
 
 describe("shareCaption", () => {
   it("lists level, streak and the founding badge", () => {
-    expect(shareCaption({ gymName: "Pilot Gym", level: 3, streak: 5, founding: true })).toBe(
-      "Level 3 · 5-week streak · Founding member at Pilot Gym 💪",
+    expect(shareCaption({ gymName: "Fitness Lab", level: 3, streak: 5, founding: true })).toBe(
+      "Level 3 · 5-week streak · Founding member at Fitness Lab 💪",
     );
   });
   it("leaves out a zero streak and a missing gym name", () => {

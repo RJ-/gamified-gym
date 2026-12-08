@@ -4,14 +4,14 @@ import { signOut } from "@/app/login/actions";
 import { CheckIn } from "@/components/check-in";
 import { JoinForm } from "@/components/member-forms";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
-import { APP_NAME } from "@/lib/config";
 import { loadMemberStats, type XpRow } from "@/lib/member-stats";
 import { weekStrip, XP_PER_LEVEL } from "@/lib/rules";
+import { Brand } from "@/components/brand";
 
 export default function MemberHome() {
   return (
     <main className="page">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <Home />
       </Suspense>

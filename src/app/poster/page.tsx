@@ -12,7 +12,8 @@ export default function Poster() {
   return (
     <main className={styles.sheet}>
       <PrintButton />
-      <p className={styles.eyebrow}>{APP_NAME}</p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static print logo */}
+      <img className={styles.logo} src="/brand/logo-512.png" alt={APP_NAME} />
       <h1 className={styles.title}>Scan in. Keep your streak.</h1>
       <p className={styles.lead}>Free app para sa members. Track your visits, build a weekly streak, level up.</p>
 

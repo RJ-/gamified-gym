@@ -17,6 +17,9 @@ alter table public.gyms
 alter table public.members
   add column founding_member boolean not null default false;
 
+-- The pilot gym is Fitness Lab (only renames the seed's placeholder name).
+update public.gyms set name = 'Fitness Lab' where name = 'Pilot Gym';
+
 -- Set the flag on insert, whatever the insert says. -----------------------------------
 create function public.members_set_founding() returns trigger
 language plpgsql set search_path = '' as $$

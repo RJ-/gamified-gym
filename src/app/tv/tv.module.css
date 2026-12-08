@@ -243,3 +243,11 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* Gym logo above the QR code. */
+.tvLogo {
+  display: block;
+  width: 11vh;
+  height: 11vh;
+  margin: -1vh auto;
+}

@@ -9,13 +9,14 @@ import { foundingWindow } from "@/lib/founding";
 import { lastSevenDays, trialSummary, type FailureOutcome, type TrialCheckIn } from "@/lib/trial";
 import { MemberList } from "./member-list";
 import { TrialCard } from "./trial-card";
+import { Brand } from "@/components/brand";
 
 export const metadata: Metadata = { title: `${APP_NAME} · Admin` };
 
 export default function AdminPage() {
   return (
     <main className="page page-wide">
-      <p className="eyebrow">{APP_NAME}</p>
+      <Brand />
       <h1>Staff admin</h1>
       <Suspense fallback={<div className="card muted">Loading...</div>}>
         <Admin />

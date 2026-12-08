@@ -376,7 +376,7 @@ select pg_temp.expect_error($$ select public.get_tv_dashboard() $$, 'a member re
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
 select pg_temp.expect(
   (select (d ->> 'today_count')::int >= 1 and (d ->> 'monthly_goal')::int = 1000
-          and d ->> 'gym_name' = 'Pilot Gym'
+          and d ->> 'gym_name' = 'Fitness Lab'
           and jsonb_path_query_array(d, '$.streakers[*].name') = '["Bee"]'::jsonb
           and jsonb_array_length(d -> 'streakers' -> 0 -> 'days') >= 3
           and not (d::text like '%Bea%') and not (d::text like '%Dee%')
@@ -491,7 +491,7 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
 select public.set_monthly_goal(7);
 reset role;
 select pg_temp.expect(
-  (select array_agg(monthly_visit_goal order by name) from public.gyms) = array[7, 400],
+  (select array_agg(monthly_visit_goal order by id desc) from public.gyms) = array[7, 400],
   'staff set their own gym''s monthly goal only');
 select pg_temp.act_as('dddddddd-0000-0000-0000-000000000000');
 select pg_temp.expect_error($$ select public.set_closure_week('2026-12-22', true, 'Christmas') $$,

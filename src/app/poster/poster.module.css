@@ -132,3 +132,10 @@
     min-height: auto;
   }
 }
+
+.logo {
+  display: block;
+  width: 38mm;
+  height: 38mm;
+  margin: 2mm 0 0;
+}

@@ -36,6 +36,8 @@ export default function TvPage() {
 function QrPanel({ children }: { children: React.ReactNode }) {
   return (
     <section className={styles.qrPanel}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static logo */}
+      <img className={styles.tvLogo} src="/brand/logo-512.png" alt={APP_NAME} />
       {children}
       <p className={styles.scanHint}>
         Open the app and tap <b>Scan to check in</b>
