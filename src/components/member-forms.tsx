@@ -29,7 +29,8 @@ function TvFields({ nickname, showOnTv }: { nickname: string; showOnTv: boolean 
       <label className="check">
         <input type="checkbox" name="show_on_tv" defaultChecked={showOnTv} disabled={!hasNick} />
         <span>
-          Show my nickname on the gym TV when I check in and on the top streaks list.
+          Show my nickname (and my photo, if I add one) on the gym TV when I check in and on
+          the top streaks list.
           <span className="muted"> {hasNick ? "Off by default." : "Add a nickname first."}</span>
         </span>
       </label>

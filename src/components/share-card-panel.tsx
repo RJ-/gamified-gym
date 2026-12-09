@@ -82,7 +82,7 @@ export function ShareCardPanel({ caption, hasName }: { caption: string; hasName:
           onChange={(e) => setShowName(e.target.checked)}
         />
         <span>
-          Put my name on it
+          Put my name and photo on it
           <span className="muted"> (your nickname, or first name if you have none)</span>
         </span>
       </label>

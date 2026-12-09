@@ -20,9 +20,16 @@ export default function PrivacyPage() {
         <li>Your Google account email address (to sign you in). From Google we only get your email, name and profile picture link, never your password or contacts.</li>
         <li>Your full name, so staff can match you with the gym logbook.</li>
         <li>An optional nickname, and whether you want it shown on the gym TV.</li>
+        <li>
+          An optional profile photo, if you add one. Your phone shrinks it to a small square
+          before it is sent. You can change or remove it any time.
+        </li>
         <li>Your check-ins (date and time) and the XP, streak and level worked out from them.</li>
       </ul>
-      <p>We don&apos;t collect your phone number, location, photos or payment details.</p>
+      <p>
+        We don&apos;t collect your phone number, location, other photos or payment details. Your
+        Google profile picture is only shown to you, on your own screens, until you add a photo.
+      </p>
 
       <h2>Why</h2>
       <p>
@@ -33,15 +40,19 @@ export default function PrivacyPage() {
       <h2>Who can see it</h2>
       <ul>
         <li>You can see your own data.</li>
-        <li>Gym staff can see members&apos; names and check-ins to approve accounts and fix mistakes.</li>
+        <li>
+          Gym staff can see members&apos; names, photos and check-ins to approve accounts and fix
+          mistakes.
+        </li>
         <li>
           Other members see nothing about you, unless you turn on &quot;Show me on the TV&quot;. Then
-          your nickname (never your full name) can appear on the gym TV.
+          your nickname (never your full name) and your photo, if you added one, can appear on the
+          gym TV.
         </li>
         <li>
           The share card on your profile is made only for you. Nobody else sees it unless you share
-          it yourself. It shows your streak, level and XP, and your nickname or first name only if
-          you leave that on.
+          it yourself. It shows your streak, level and XP, and your nickname or first name and photo
+          only if you leave that on.
         </li>
       </ul>
 
@@ -53,9 +64,9 @@ export default function PrivacyPage() {
 
       <h2>Your rights</h2>
       <p>
-        You can see and change your nickname and TV setting on your <Link href="/profile">profile</Link>,
-        and delete your account there at any time. Deleting removes your profile, check-ins,
-        streak and XP for good. For anything else, including a copy of your data or a
+        You can see and change your nickname, photo and TV setting on your{" "}
+        <Link href="/profile">profile</Link>, and delete your account there at any time. Deleting
+        removes your profile, photo, check-ins, streak and XP for good. For anything else, including a copy of your data or a
         complaint, talk to the gym owner at the front desk. You can also contact the National
         Privacy Commission (privacy.gov.ph).
       </p>

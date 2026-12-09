@@ -105,6 +105,8 @@ export interface TvStreaker {
   name: string;
   /** Founding Member badge (joined before the founding cutoff). */
   founding?: boolean;
+  /** Their profile photo id, if they added one. */
+  photo?: string | null;
   weeklyTarget: number;
   joinedAt: Date;
   /** Counted, non-voided check-in days (YYYY-MM-DD, Manila). */
@@ -120,11 +122,12 @@ export function topStreaks(input: {
   closureWeeks: readonly WeekKey[];
   now: Date;
   limit: number;
-}): { name: string; weeks: number; founding: boolean }[] {
+}): { name: string; weeks: number; founding: boolean; photo: string | null }[] {
   return input.members
     .map((m) => ({
       name: m.name,
       founding: m.founding === true,
+      photo: m.photo ?? null,
       weeks: currentStreak({
         // Noon Manila: the day's instant, safely inside the right day.
         checkIns: m.days.map((d) => ({ at: new Date(`${d}T12:00:00+08:00`) })),

@@ -218,6 +218,43 @@
 .streakName {
   font-weight: 700;
   min-width: 60%;
+  align-items: center;
+}
+
+/* Member photos (only for members who turned on "Show me on the TV"). */
+.welcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 2vw;
+  text-align: left;
+}
+
+.bannerFace {
+  width: 12vh;
+  height: 12vh;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 0.5vh solid var(--accent-ink);
+}
+
+.streakFace {
+  width: 4.6vh;
+  height: 4.6vh;
+  flex: none;
+  margin-right: 1vw;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 2vh;
+}
+
+.faceInitials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .streakWeeks {

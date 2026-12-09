@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Avatar } from "@/components/avatar";
 import type { Member } from "@/lib/auth";
 import { manualCheckIn, setMemberRole, setMemberStatus } from "./actions";
 
 const MANUAL_REASONS = ["Phone dead or no data", "No smartphone", "Forgot to scan", "TV code not working"];
 
-type Row = Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "created_at">;
+type Row = Pick<Member, "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "photo_id" | "created_at">;
 
 function joinedOn(iso: string) {
   return new Date(iso).toLocaleDateString("en-PH", {
@@ -36,6 +37,9 @@ function MemberRow({ m, myId, isAdmin, inToday }: { m: Row; myId: string; isAdmi
   return (
     <li className="member-row">
       <div>
+        {m.role !== "display" && (
+          <Avatar photoId={m.photo_id} name={m.full_name} size={40} className="avatar-inline" />
+        )}
         <strong>{m.full_name || "(no name)"}</strong>
         {m.nickname && <span className="muted"> · {m.nickname}</span>}
         {m.role !== "member" && <span className="badge">{m.role}</span>}

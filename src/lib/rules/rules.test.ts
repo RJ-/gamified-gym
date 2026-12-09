@@ -415,7 +415,7 @@ describe("topStreaks: the TV's top streaks list", () => {
   // Two finished weeks met (Nov 9 and Nov 16), target 2.
   const twoWeeks = ["2026-11-10", "2026-11-12", "2026-11-17", "2026-11-19"];
 
-  it("ranks by streak, then name, leaves out zero streaks, and keeps the founding badge", () => {
+  it("ranks by streak, then name, leaves out zero streaks, and keeps the founding badge and photo", () => {
     expect(
       topStreaks({
         now,
@@ -423,24 +423,24 @@ describe("topStreaks: the TV's top streaks list", () => {
         closureWeeks: [],
         members: [
           { name: "Zed", weeklyTarget: 2, joinedAt: joined, days: twoWeeks },
-          { name: "Amy", weeklyTarget: 2, joinedAt: joined, days: twoWeeks },
+          { name: "Amy", photo: "p-amy", weeklyTarget: 2, joinedAt: joined, days: twoWeeks },
           { name: "Bo", founding: true, weeklyTarget: 2, joinedAt: joined, days: [...twoWeeks, "2026-11-23", "2026-11-24"] },
           { name: "Cy", weeklyTarget: 3, joinedAt: joined, days: twoWeeks },
         ],
       }),
     ).toEqual([
-      { name: "Bo", weeks: 3, founding: true },
-      { name: "Amy", weeks: 2, founding: false },
-      { name: "Zed", weeks: 2, founding: false },
+      { name: "Bo", weeks: 3, founding: true, photo: null },
+      { name: "Amy", weeks: 2, founding: false, photo: "p-amy" },
+      { name: "Zed", weeks: 2, founding: false, photo: null },
     ]);
   });
 
   it("skips closure weeks, same as the member home", () => {
     const days = ["2026-11-03", "2026-11-05", "2026-11-17", "2026-11-19"]; // gap: week of Nov 9
     const members = [{ name: "Amy", weeklyTarget: 2, joinedAt: joined, days }];
-    expect(topStreaks({ now, limit: 5, closureWeeks: [], members })).toEqual([{ name: "Amy", weeks: 1, founding: false }]);
+    expect(topStreaks({ now, limit: 5, closureWeeks: [], members })).toEqual([{ name: "Amy", weeks: 1, founding: false, photo: null }]);
     expect(topStreaks({ now, limit: 5, closureWeeks: ["2026-11-09"], members })).toEqual([
-      { name: "Amy", weeks: 2, founding: false },
+      { name: "Amy", weeks: 2, founding: false, photo: null },
     ]);
   });
 

@@ -40,7 +40,8 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
 | `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks (`get_tv_dashboard` + `topStreaks`) |
 | `/api/tv/live` | display / staff | The account's own access token + `tv:<gym id>` topic for the Realtime banner |
-| `/api/share-card` | members     | The member's own share card PNG (`next/og`), never cached; `?name=0` hides the name |
+| `/api/share-card` | members     | The member's own share card PNG (`next/og`), never cached; `?name=0` hides the name and photo |
+| `/api/photo/<photo_id>` | member / staff / TV | A profile photo (`get_member_photo`); 404 for anyone else; private immutable cache |
 
 ## Gym constraints (from the owner)
 
@@ -86,7 +87,7 @@ plan doc in the same PR.
   `set_member_status`, `set_member_role`, `delete_my_account`,
   `get_tv_secrets`, `check_in_with_code`, `manual_check_in`, `void_check_in`,
   `set_monthly_goal`, `set_closure_week`, `get_tv_dashboard`,
-  `set_founding_cutoff`). anon gets no
+  `set_founding_cutoff`, `set_my_photo`, `get_member_photo`). anon gets no
   table or function access. New policies or functions need a test in
   `supabase/tests/rls_policies.sql`.
 - No service role key in the app. Server code uses the user's session
@@ -173,6 +174,23 @@ plan doc in the same PR.
   (hideable), streak, level, XP, this week, badge; footer tags the gym's Facebook `GYM_FB_HANDLE` (@fitnesslabgoa). No public page or URL.
   Stats come from `loadMemberStats()` (`src/lib/member-stats.ts`), the same
   as the home page; helpers in `src/lib/founding.ts`.
+
+## Profile photos (before soft launch)
+
+- Optional. `/profile` cuts the middle square of a picked photo and shrinks it
+  on the phone to a 256 px JPEG (~20 KB; `src/components/photo-form.tsx`).
+  JPEG, not WebP: `next/og` draws WebP blank on the share card.
+- Stored in Postgres, not Supabase Storage: `member_photos` (bytea, no grants,
+  RLS on, constraints check size <= 150 KB and JPEG/WebP magic bytes) plus
+  `members.photo_id`, a new random id per upload. Written only by
+  `set_my_photo(type, base64)` (null removes), read only by
+  `get_member_photo(photo_id)`: the member, active staff of the gym, and the
+  gym's display account when the member is active and opted in to the TV.
+  Account deletion cascades.
+- Shown via `<Avatar />` (photo, else the Google picture on the member's own
+  screens only, else initials): home, `/profile`, `/admin` list, TV banner
+  (`photo` in the `tv_notify` payload, 5-arg form) and top streaks (`photo` in
+  `get_tv_dashboard` streakers), and the share card beside the name.
 
 ## Auth
 

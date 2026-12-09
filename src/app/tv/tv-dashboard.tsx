@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TvDashboardResponse } from "@/app/api/tv/dashboard/route";
 import type { TvLiveResponse } from "@/app/api/tv/live/route";
+import { initials, photoIdOrNull, photoUrl } from "@/lib/photo";
 import styles from "./tv.module.css";
 
 const STORE_KEY = "gg.tv.dashboard.v1";
@@ -20,6 +21,21 @@ interface Welcome {
   id: number;
   name: string | null;
   founding: boolean;
+  photo: string | null;
+}
+
+/** A member's photo on the TV, or their initials when they have none. */
+function Face({ photo, name, className }: { photo: string | null; name: string; className: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!photo || broken) {
+    return (
+      <span className={`${className} ${styles.faceInitials}`} aria-hidden>
+        {initials(name)}
+      </span>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element -- private per-member image, already tiny
+  return <img className={className} src={photoUrl(photo)} alt="" onError={() => setBroken(true)} />;
 }
 
 function loadCached(): TvDashboardResponse | null {
@@ -118,11 +134,19 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
       const channel = client
         .channel(first.topic, { config: { private: true } })
         .on("broadcast", { event: "check_in" }, ({ payload }) => {
-          const p = (payload ?? {}) as { name?: string | null; founding?: boolean; today_count?: number };
+          const p = (payload ?? {}) as {
+            name?: string | null;
+            founding?: boolean;
+            photo?: string | null;
+            today_count?: number;
+          };
           if (typeof p.today_count === "number") setToday(p.today_count);
           const name = typeof p.name === "string" && p.name.trim() ? p.name.trim() : null;
           const founding = name !== null && p.founding === true;
-          setQueue((q) => [...q, { id: nextId.current++, name, founding }].slice(-10));
+          const photo = name !== null ? photoIdOrNull(p.photo) : null;
+          // Start loading the photo now so it is there when the banner shows.
+          if (photo) new Image().src = photoUrl(photo);
+          setQueue((q) => [...q, { id: nextId.current++, name, founding, photo }].slice(-10));
           refreshSoon(AFTER_CHECK_IN_MS);
         })
         .on("broadcast", { event: "refresh" }, ({ payload }) => {
@@ -169,9 +193,12 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
       <div className={`${styles.banner} ${current ? styles.bannerOn : ""}`} aria-live="polite">
         {current ? (
           current.name ? (
-            <span>
-              Welcome, <b>{current.name}</b>! 💪
-              {current.founding && <span className={styles.foundingTag}>★ Founding member</span>}
+            <span className={styles.welcome}>
+              {current.photo && <Face key={current.id} photo={current.photo} name={current.name} className={styles.bannerFace} />}
+              <span>
+                Welcome, <b>{current.name}</b>! 💪
+                {current.founding && <span className={styles.foundingTag}>★ Founding member</span>}
+              </span>
             </span>
           ) : (
             <>Checked in! ✓</>
@@ -211,6 +238,7 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
             {dash.topStreaks.map((s, i) => (
               <li key={`${s.name}-${i}`}>
                 <span className={styles.streakName}>
+                  <Face photo={s.photo ?? null} name={s.name} className={styles.streakFace} />
                   {s.name}
                   {s.founding && (
                     <span className={styles.foundingStar} title="Founding member" aria-label="Founding member">

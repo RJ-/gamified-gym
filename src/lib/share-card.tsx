@@ -9,6 +9,8 @@ export interface ShareCardData {
   gymName: string | null;
   /** Nickname or first name; null when the member hides it. */
   name: string | null;
+  /** Their profile photo as a JPEG data URL; null when none or the name is hidden. */
+  photo: string | null;
   level: number;
   xp: number;
   xpIntoLevel: number;
@@ -110,16 +112,27 @@ export function ShareCard(d: ShareCardData) {
         </div>
       )}
 
-      <div
-        style={{
-          display: "flex",
-          fontSize: d.name ? 96 : 80,
-          fontWeight: 800,
-          lineHeight: 1.05,
-          marginTop: d.founding ? 32 : 48,
-        }}
-      >
-        {d.name ? d.name : "Showing up."}
+      <div style={{ display: "flex", alignItems: "center", marginTop: (d.founding ? 32 : 48) - (d.photo ? 12 : 0) }}>
+        {d.photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- Satori draws plain <img>
+          <img
+            src={d.photo}
+            width={128}
+            height={128}
+            alt=""
+            style={{ borderRadius: 64, border: `5px solid ${C.accent}`, marginRight: 32, objectFit: "cover" }}
+          />
+        )}
+        <div
+          style={{
+            display: "flex",
+            fontSize: d.name ? 96 : 80,
+            fontWeight: 800,
+            lineHeight: 1.05,
+          }}
+        >
+          {d.name ? d.name : "Showing up."}
+        </div>
       </div>
       <div style={{ display: "flex", fontSize: 40, color: C.muted, marginTop: 16 }}>
         {d.streak === 0
