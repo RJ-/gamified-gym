@@ -620,6 +620,115 @@ select pg_temp.expect(
   'the TV dashboard says which opted-in streakers are founders');
 reset role;
 
+-- Profile photos ---------------------------------------------------------------------
+-- A tiny stand-in for a real JPEG / WebP: the right first bytes, then padding.
+create or replace function pg_temp.fake_image(head text, n integer default 300) returns text
+language sql as $$ select encode(decode(head, 'hex') || decode(repeat('00', n), 'hex'), 'base64') $$;
+grant execute on function pg_temp.fake_image(text, integer) to anon, authenticated;
+
+select pg_temp.act_as(null);
+select pg_temp.expect_error($$ select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0')) $$,
+  'anon sets a photo');
+select pg_temp.expect_error($$ select * from public.get_member_photo(gen_random_uuid()) $$,
+  'anon reads a photo');
+
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0'));
+select pg_temp.expect(
+  (select photo_id is not null from public.members where id = auth.uid())
+  and (select count(*) = 1 from public.get_member_photo(
+         (select photo_id from public.members where id = auth.uid()))),
+  'a member adds a photo and sees it');
+select pg_temp.expect_error($$ select public.set_my_photo('image/svg+xml', pg_temp.fake_image('3c737667')) $$,
+  'an SVG photo');
+select pg_temp.expect_error($$ select public.set_my_photo('image/webp', pg_temp.fake_image('ffd8ffe0')) $$,
+  'a JPEG that says it is WebP');
+select pg_temp.expect_error($$ select public.set_my_photo('image/jpeg', pg_temp.fake_image('3c68746d6c3e')) $$,
+  'HTML that says it is a JPEG');
+select pg_temp.expect_error($$ select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0', 160000)) $$,
+  'a photo over 150 KB');
+select pg_temp.expect_error($$ select public.set_my_photo('image/jpeg', 'not base64 !!') $$,
+  'a photo that is not base64');
+select pg_temp.expect_error($$ select count(*) from public.member_photos $$,
+  'a member reads the photos table');
+select pg_temp.expect_error(
+  $$ insert into public.member_photos (member_id, gym_id, photo_id, content_type, image)
+     values (auth.uid(), '00000000-0000-0000-0000-000000000001', gen_random_uuid(), 'image/jpeg', '\xffd8ff00') $$,
+  'a member writes the photos table');
+select pg_temp.expect_error($$ update public.members set photo_id = gen_random_uuid() where id = auth.uid() $$,
+  'a member sets photo_id directly');
+-- A new upload gets a new id, and the old address stops working.
+create temp table photo_ids (k text, id uuid);
+grant all on photo_ids to authenticated;
+insert into photo_ids select 'old', photo_id from public.members where id = auth.uid();
+insert into photo_ids values ('new', public.set_my_photo('image/webp', pg_temp.fake_image('524946460000000057454250')));
+select pg_temp.expect(
+  (select id from photo_ids where k = 'new') <> (select id from photo_ids where k = 'old')
+  and (select photo_id from public.members where id = auth.uid()) = (select id from photo_ids where k = 'new')
+  and not exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'old')))
+  and (select content_type = 'image/webp' from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'a new photo replaces the old one under a new address');
+
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select pg_temp.expect(exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'staff see a member''s photo');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000ff');
+select pg_temp.expect(not exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'staff at another gym don''t');
+select pg_temp.act_as('f1f1f1f1-0000-0000-0000-000000000000');
+select pg_temp.expect(not exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'other members don''t');
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'the TV sees an opted-in member''s photo');
+select pg_temp.expect(
+  (select jsonb_path_query_array(d, '$.streakers[*].photo') = jsonb_build_array((select id from photo_ids where k = 'new'))
+   from public.get_tv_dashboard() d),
+  'the TV dashboard gives opted-in streakers'' photos');
+select pg_temp.expect_error($$ select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0')) $$,
+  'the TV account sets a photo');
+reset role;
+update public.members set show_on_tv = false where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+select pg_temp.act_as('cccccccc-0000-0000-0000-000000000000');
+select pg_temp.expect(not exists (select 1 from public.get_member_photo((select id from photo_ids where k = 'new'))),
+  'the TV doesn''t see the photo without the opt-in');
+reset role;
+update public.members set show_on_tv = true where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+
+-- The live banner gets the photo only with the opt-in.
+create schema realtime;
+create table realtime.sent (payload jsonb, event text, topic text, id serial);
+create function realtime.send(p jsonb, e text, t text, priv boolean default true) returns void
+language sql as $$ insert into realtime.sent (payload, event, topic) values (p, e, t) $$;
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select (payload ->> 'photo')::uuid = (select id from photo_ids where k = 'new')
+   from realtime.sent order by id desc limit 1),
+  'an opted-in check-in sends the photo to the TV banner');
+update public.members set show_on_tv = false where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+select pg_temp.act_as('55555555-0000-0000-0000-000000000000');
+select public.manual_check_in('bbbbbbbb-0000-0000-0000-000000000000', 'Forgot to scan');
+reset role;
+select pg_temp.expect(
+  (select payload -> 'photo' = 'null'::jsonb from realtime.sent order by id desc limit 1),
+  'no photo on the TV banner without the opt-in');
+update public.members set show_on_tv = true where id = 'bbbbbbbb-0000-0000-0000-000000000000';
+drop function realtime.send(jsonb, text, text, boolean);
+drop table realtime.sent;
+drop schema realtime;
+
+-- Removing it, then adding one back (kept for the deletion check below).
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select public.set_my_photo(null, null);
+select pg_temp.expect(
+  (select photo_id is null from public.members where id = auth.uid()),
+  'a member removes their photo');
+select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0'));
+reset role;
+select pg_temp.expect((select count(*) = 1 from public.member_photos), 'one photo row per member');
+
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.
 reset role;
@@ -645,7 +754,8 @@ select pg_temp.expect(
   and not exists (select 1 from public.members where id = 'bbbbbbbb-0000-0000-0000-000000000000')
   and not exists (select 1 from public.check_ins where member_id = 'bbbbbbbb-0000-0000-0000-000000000000')
   and not exists (select 1 from public.xp_ledger where member_id = 'bbbbbbbb-0000-0000-0000-000000000000')
-  and not exists (select 1 from public.scan_failures where member_id = 'bbbbbbbb-0000-0000-0000-000000000000'),
+  and not exists (select 1 from public.scan_failures where member_id = 'bbbbbbbb-0000-0000-0000-000000000000')
+  and not exists (select 1 from public.member_photos where member_id = 'bbbbbbbb-0000-0000-0000-000000000000'),
   'a member deletes their own account and all their rows');
 
 -- Every table still has RLS, and every policy is read-only ---------------------------

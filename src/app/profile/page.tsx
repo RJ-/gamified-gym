@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { DeleteAccountForm, ProfileForm } from "@/components/member-forms";
+import { PhotoForm } from "@/components/photo-form";
 import { ShareCardPanel } from "@/components/share-card-panel";
 import { getViewer } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
@@ -55,6 +56,12 @@ async function Profile() {
   return (
     <>
       {viewer.email && <p className="muted small">Signed in as {viewer.email}</p>}
+      <PhotoForm
+        photoId={member.photo_id}
+        googleUrl={viewer.googleAvatarUrl}
+        name={member.nickname || member.full_name}
+        canHavePhoto={member.role !== "display"}
+      />
       {member.founding_member && member.role !== "display" && (
         <div className="card">
           <span className="founding-badge">★ Founding member</span>

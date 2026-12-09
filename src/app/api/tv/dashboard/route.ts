@@ -1,4 +1,5 @@
 import { friendlyDbError } from "@/lib/auth";
+import { photoIdOrNull } from "@/lib/photo";
 import { monthlyGoalProgress, topStreaks, type TvStreaker } from "@/lib/rules/streak";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
@@ -9,7 +10,7 @@ export interface TvDashboardResponse {
   monthlyGoal: number;
   goalPercent: number;
   goalMet: boolean;
-  topStreaks: { name: string; weeks: number; founding: boolean }[];
+  topStreaks: { name: string; weeks: number; founding: boolean; photo: string | null }[];
 }
 
 const TOP_STREAKS = 5;
@@ -20,7 +21,7 @@ interface DashboardRow {
   month_count: number;
   monthly_goal: number;
   closure_weeks: string[];
-  streakers: { name: string; founding?: boolean; weekly_target: number; joined_at: string; days: string[] }[];
+  streakers: { name: string; founding?: boolean; photo?: string | null; weekly_target: number; joined_at: string; days: string[] }[];
 }
 
 /**
@@ -41,6 +42,7 @@ export async function GET() {
   const members: TvStreaker[] = d.streakers.map((s) => ({
     name: s.name,
     founding: s.founding === true,
+    photo: photoIdOrNull(s.photo),
     weeklyTarget: s.weekly_target,
     joinedAt: new Date(s.joined_at),
     days: s.days,

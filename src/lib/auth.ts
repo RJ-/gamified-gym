@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { googleAvatarUrl } from "@/lib/photo";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export type Role = "member" | "staff" | "admin" | "display";
@@ -15,11 +16,13 @@ export interface Member {
   status: Status;
   /** Founding Member badge: joined before the gym's founding cutoff. Permanent. */
   founding_member: boolean;
+  /** Their profile photo (/api/photo/<id>); a new id with every upload. */
+  photo_id: string | null;
   created_at: string;
 }
 
 export const MEMBER_COLUMNS =
-  "id, gym_id, full_name, nickname, show_on_tv, weekly_target, role, status, founding_member, created_at";
+  "id, gym_id, full_name, nickname, show_on_tv, weekly_target, role, status, founding_member, photo_id, created_at";
 
 export type Viewer =
   | { kind: "not_configured" }
@@ -29,6 +32,8 @@ export type Viewer =
       supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServer>>>;
       userId: string;
       email: string | null;
+      /** Their Google profile picture: shown on their own screens until they add a photo. */
+      googleAvatarUrl: string | null;
       /** null until they finish joining (name + privacy consent). */
       member: Member | null;
     };
@@ -53,7 +58,14 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     .maybeSingle<Member>();
 
   const email = typeof data.claims.email === "string" ? data.claims.email : null;
-  return { kind: "signed_in", supabase, userId, email, member: member ?? null };
+  return {
+    kind: "signed_in",
+    supabase,
+    userId,
+    email,
+    googleAvatarUrl: googleAvatarUrl(data.claims as Record<string, unknown>),
+    member: member ?? null,
+  };
 });
 
 export function isStaff(member: Member | null): boolean {

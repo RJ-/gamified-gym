@@ -55,7 +55,7 @@ async function Admin() {
   const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes, weekRes, failRes] = await Promise.all([
     viewer.supabase
       .from("members")
-      .select("id, full_name, nickname, role, status, founding_member, created_at")
+      .select("id, full_name, nickname, role, status, founding_member, photo_id, created_at")
       .order("created_at", { ascending: false }),
     viewer.supabase
       .from("check_ins")
@@ -96,7 +96,7 @@ async function Admin() {
 
   const rows = (data ?? []) as Pick<
     Member,
-    "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "created_at"
+    "id" | "full_name" | "nickname" | "role" | "status" | "founding_member" | "photo_id" | "created_at"
   >[];
   const founding = foundingWindow((gymRes.data?.founding_until as string | null) ?? null, now);
   const founders = rows.filter((m) => m.founding_member && m.role !== "display").length;

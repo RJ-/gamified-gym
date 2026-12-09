@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { Avatar } from "@/components/avatar";
 import { CheckIn } from "@/components/check-in";
 import { JoinForm } from "@/components/member-forms";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
@@ -106,14 +107,16 @@ async function Home() {
     );
   }
 
-  return <ActiveHome member={member} supabase={viewer.supabase} />;
+  return <ActiveHome member={member} supabase={viewer.supabase} googleAvatarUrl={viewer.googleAvatarUrl} />;
 }
 
 async function ActiveHome({
   member,
   supabase,
+  googleAvatarUrl,
 }: {
   member: Member;
+  googleAvatarUrl: string | null;
   supabase: Extract<Awaited<ReturnType<typeof getViewer>>, { kind: "signed_in" }>["supabase"];
 }) {
   const now = new Date();
@@ -124,9 +127,14 @@ async function ActiveHome({
 
   return (
     <>
-      <h1>Hi, {displayName(member)}</h1>
+      <div className="hello">
+        <Link href="/profile" aria-label="Your profile and photo">
+          <Avatar photoId={member.photo_id} fallbackUrl={googleAvatarUrl} name={displayName(member)} size={52} />
+        </Link>
+        <h1>Hi, {displayName(member)}</h1>
+      </div>
       {member.founding_member && (
-        <p style={{ marginTop: -8 }}>
+        <p style={{ marginTop: 0 }}>
           <Link href="/profile#share" className="founding-badge">
             ★ Founding member
           </Link>
