@@ -190,7 +190,7 @@ plan doc in the same PR.
 - Shown via `<Avatar />` (photo, else the Google picture on the member's own
   screens only, else initials): home, `/profile`, `/admin` list, TV banner
   (`photo` in the `tv_notify` payload, 5-arg form) and top streaks (`photo` in
-  `get_tv_dashboard` streakers), and the share card beside the name.
+  `get_tv_dashboard` streakers), and the share card (photo on the right of the badge, name and week line).
 
 ## Auth
 
