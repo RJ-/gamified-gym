@@ -90,56 +90,65 @@ export function ShareCard(d: ShareCardData) {
         <div style={{ fontSize: 30, color: C.muted, marginTop: 24 }}>{d.dateLabel}</div>
       </div>
 
-      {d.founding && (
-        <div style={{ display: "flex", marginTop: 24 }}>
+      {/* Badge, name and this week on the left; the member's photo on the right. */}
+      <div style={{ display: "flex", alignItems: "center", marginTop: d.founding ? 0 : 24 }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+          {d.founding && (
+            <div style={{ display: "flex", marginTop: 24 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "14px 32px",
+                  borderRadius: 999,
+                  background: C.accent,
+                  color: C.ink,
+                  fontSize: 34,
+                  fontWeight: 800,
+                  letterSpacing: 3,
+                  textTransform: "uppercase",
+                }}
+              >
+                <Star size={40} color={C.ink} />
+                <div style={{ marginLeft: 12 }}>Founding member</div>
+              </div>
+            </div>
+          )}
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              padding: "14px 32px",
-              borderRadius: 999,
-              background: C.accent,
-              color: C.ink,
-              fontSize: 34,
+              // Beside the photo a long name gets smaller so it stays on one or two lines.
+              fontSize: !d.name ? 80 : d.photo && d.name.length > 9 ? 72 : 96,
               fontWeight: 800,
-              letterSpacing: 3,
-              textTransform: "uppercase",
+              lineHeight: 1.05,
+              marginTop: d.founding ? 32 : 24,
             }}
           >
-            <Star size={40} color={C.ink} />
-            <div style={{ marginLeft: 12 }}>Founding member</div>
+            {d.name ? d.name : "Showing up."}
+          </div>
+          <div style={{ display: "flex", fontSize: 40, color: C.muted, marginTop: 16 }}>
+            {d.streak === 0
+              ? "Building my first streak"
+              : d.weekDone >= d.weekTarget
+                ? `Weekly target hit: ${d.weekDone} of ${d.weekTarget} sessions`
+                : `${d.weekDone} of ${d.weekTarget} sessions this week`}
           </div>
         </div>
-      )}
-
-      <div style={{ display: "flex", alignItems: "center", marginTop: (d.founding ? 32 : 48) - (d.photo ? 12 : 0) }}>
         {d.photo && (
           // eslint-disable-next-line @next/next/no-img-element -- Satori draws plain <img>
           <img
             src={d.photo}
-            width={128}
-            height={128}
+            width={250}
+            height={250}
             alt=""
-            style={{ borderRadius: 64, border: `5px solid ${C.accent}`, marginRight: 32, objectFit: "cover" }}
+            style={{
+              borderRadius: 125,
+              border: `8px solid ${C.accent}`,
+              marginLeft: 32,
+              objectFit: "cover",
+            }}
           />
         )}
-        <div
-          style={{
-            display: "flex",
-            fontSize: d.name ? 96 : 80,
-            fontWeight: 800,
-            lineHeight: 1.05,
-          }}
-        >
-          {d.name ? d.name : "Showing up."}
-        </div>
-      </div>
-      <div style={{ display: "flex", fontSize: 40, color: C.muted, marginTop: 16 }}>
-        {d.streak === 0
-          ? "Building my first streak"
-          : d.weekDone >= d.weekTarget
-            ? `Weekly target hit: ${d.weekDone} of ${d.weekTarget} sessions`
-            : `${d.weekDone} of ${d.weekTarget} sessions this week`}
       </div>
 
       <div
