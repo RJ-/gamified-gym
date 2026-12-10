@@ -8,7 +8,6 @@ import {
   dayKey,
   decideCheckIn,
   levelFor,
-  monthlyGoalProgress,
   topStreaks,
   topVisitorsThisWeek,
   voidAdjustments,
@@ -448,19 +447,6 @@ describe("topStreaks: the TV's top streaks list", () => {
   it("keeps only the top few", () => {
     const members = ["A", "B", "C"].map((name) => ({ name, weeklyTarget: 2, joinedAt: joined, days: twoWeeks }));
     expect(topStreaks({ now, limit: 2, closureWeeks: [], members }).map((s) => s.name)).toEqual(["A", "B"]);
-  });
-});
-
-describe("monthlyGoalProgress", () => {
-  it.each([
-    [0, 0, 0, false],
-    [50, 0, 0, false],
-    [0, 400, 0, false],
-    [199, 400, 49, false],
-    [400, 400, 100, true],
-    [520, 400, 100, true],
-  ])("%i of %i visits = %i%%", (visits, goal, percent, met) => {
-    expect(monthlyGoalProgress(visits, goal)).toEqual({ percent, met });
   });
 });
 

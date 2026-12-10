@@ -172,10 +172,3 @@ export function topVisitorsThisWeek(input: {
     .slice(0, Math.max(0, input.limit))
     .map(({ name, visits, founding, photo, xp }) => ({ name, visits, founding, photo, xp }));
 }
-
-/** The shared monthly goal bar: percent filled (0 to 100) and whether it's met. */
-export function monthlyGoalProgress(visits: number, goal: number): { percent: number; met: boolean } {
-  if (!(goal > 0)) return { percent: 0, met: false };
-  const v = Math.max(0, visits);
-  return { percent: Math.min(100, Math.floor((v / goal) * 100)), met: v >= goal };
-}

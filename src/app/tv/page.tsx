@@ -11,8 +11,8 @@ import styles from "./tv.module.css";
 export const metadata: Metadata = { title: `${APP_NAME} · TV` };
 
 // The gym TV: rotating check-in code (week 3) beside the live dashboard
-// (week 5): welcome banner, today's count, monthly goal, top streaks and
-// top visitors this week.
+// (week 5): welcome banner, today's count, top visitors this week and top
+// streaks.
 export default function TvPage() {
   return (
     <main className={styles.tv}>

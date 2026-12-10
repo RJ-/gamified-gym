@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
-import { setClosureWeek, setFoundingCutoff, setMonthlyGoal, voidCheckIn } from "./actions";
+import { setClosureWeek, setFoundingCutoff, voidCheckIn } from "./actions";
 
 const VOID_REASONS = ["Not at the gym (scanned from outside)", "Wrong person", "Duplicate / test", "Other"];
 
@@ -135,44 +135,6 @@ export function CheckInList({ rows }: { rows: CheckInRow[] }) {
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-/** The gym's shared monthly visits goal shown on the TV. */
-export function MonthlyGoalForm({ goal, monthCount }: { goal: number; monthCount: number }) {
-  const { pending, run, message } = useAction();
-  const [value, setValue] = useState(String(goal));
-  return (
-    <div className="card">
-      <p className="eyebrow">Monthly visits goal</p>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        {monthCount} visits so far this month{goal > 0 ? ` of ${goal}` : ""}. Everyone fills one bar on the TV. Set 0
-        to hide the bar.
-      </p>
-      <form
-        className="manual"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() => setMonthlyGoal(Number(value)));
-        }}
-      >
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={100000}
-          step={1}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          aria-label="Monthly visits goal"
-          style={{ maxWidth: 140 }}
-        />
-        <button className="button small-button" disabled={pending || value === String(goal)}>
-          Save goal
-        </button>
-      </form>
-      {message}
     </div>
   );
 }

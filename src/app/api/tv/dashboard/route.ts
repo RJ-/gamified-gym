@@ -1,15 +1,11 @@
 import { friendlyDbError } from "@/lib/auth";
 import { photoIdOrNull } from "@/lib/photo";
-import { monthlyGoalProgress, topStreaks, topVisitorsThisWeek, type TvStreaker } from "@/lib/rules/streak";
+import { topStreaks, topVisitorsThisWeek, type TvStreaker } from "@/lib/rules/streak";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 export interface TvDashboardResponse {
   gymName: string;
   todayCount: number;
-  monthCount: number;
-  monthlyGoal: number;
-  goalPercent: number;
-  goalMet: boolean;
   topStreaks: { name: string; weeks: number; founding: boolean; photo: string | null }[];
   /** Most visits in the current Monday-to-Sunday week (opted-in members only). */
   topVisitors: { name: string; visits: number; founding: boolean; photo: string | null; xp: number | null }[];
@@ -54,14 +50,9 @@ export async function GET() {
     days: s.days,
   }));
   const now = new Date();
-  const goal = monthlyGoalProgress(d.month_count, d.monthly_goal);
   const body: TvDashboardResponse = {
     gymName: d.gym_name,
     todayCount: d.today_count,
-    monthCount: d.month_count,
-    monthlyGoal: d.monthly_goal,
-    goalPercent: goal.percent,
-    goalMet: goal.met,
     topStreaks: topStreaks({ members, closureWeeks: d.closure_weeks, now, limit: TOP_STREAKS }),
     topVisitors: topVisitorsThisWeek({ members, now, limit: TOP_VISITORS }),
   };

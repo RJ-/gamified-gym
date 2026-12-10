@@ -12,7 +12,7 @@ const STORE_KEY = "gg.tv.dashboard.v1";
 const POLL_LIVE_MS = 5 * 60 * 1000;
 /** Without the live channel, refresh more often. */
 const POLL_OFFLINE_MS = 60 * 1000;
-/** After a check-in, refresh streaks and the month total once things settle. */
+/** After a check-in, refresh the top 5 lists once things settle. */
 const AFTER_CHECK_IN_MS = 15 * 1000;
 /** Realtime asks for the token often; reuse it for this long (tokens last 1 h). */
 const TOKEN_REUSE_MS = 20 * 60 * 1000;
@@ -56,14 +56,15 @@ function Leaderboard({ title, rows, empty }: { title: string; rows: BoardRow[]; 
         <ol className={styles.streaks}>
           {rows.map((r, i) => (
             <li key={`${r.name}-${i}`}>
+              <span className={styles.boardRank}>{i + 1}.</span>
               <span className={styles.streakName}>
                 <Face photo={r.photo ?? null} name={r.name} className={styles.streakFace} />
                 <span className={styles.boardWho}>
-                  <span className={styles.boardName}>
-                    {r.name}
+                  <span className={styles.boardLine}>
+                    <span className={styles.boardName}>{r.name}</span>
                     {r.founding && (
                       <span className={styles.foundingStar} title="Founding member" aria-label="Founding member">
-                        {" "}★
+                        ★
                       </span>
                     )}
                   </span>
@@ -99,8 +100,8 @@ async function fetchLive(): Promise<TvLiveResponse | null> {
 }
 
 /**
- * The TV's live side panel: welcome banner, today's count, the monthly goal
- * and two top 5 lists side by side (visitors this week, streaks). A scan
+ * The TV's live side panel: welcome banner, today's count and two top 5
+ * lists side by side (visitors this week, streaks). A scan
  * reaches the TV through a private Realtime channel within a second or two; if that channel is down, the panel refreshes every
  * minute instead, and it keeps showing the last numbers when offline.
  */
@@ -224,8 +225,6 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
     return () => clearTimeout(id);
   }, [current, queue.length]);
 
-  const goal = dash?.monthlyGoal ?? 0;
-
   return (
     <section className={styles.side}>
       <div className={styles.topLine}>
@@ -254,24 +253,6 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
       <div className={`${styles.panel} ${styles.todayPanel}`}>
         <p className={styles.big}>{today ?? "–"}</p>
         <p className={styles.todayLabel}>{today === 1 ? "check-in" : "check-ins"} today</p>
-      </div>
-
-      <div className={styles.panel}>
-        <p className={styles.label}>Monthly visits goal</p>
-        {goal > 0 ? (
-          <>
-            <p className={styles.goalText}>
-              <b>{dash?.monthCount ?? 0}</b> of {goal} visits{dash?.goalMet ? " 🎉 Goal reached!" : ""}
-            </p>
-            <div className={styles.goalBar}>
-              <div style={{ width: `${dash?.goalPercent ?? 0}%` }} />
-            </div>
-          </>
-        ) : (
-          <p className={styles.goalText}>
-            <b>{dash?.monthCount ?? 0}</b> visits this month
-          </p>
-        )}
       </div>
 
       <div className={styles.boards}>
