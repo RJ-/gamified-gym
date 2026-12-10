@@ -38,7 +38,7 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
 | `/api/check-in` | members | POST a scanned code (`check_in_with_code`); used live and by the offline queue |
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
-| `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks (`get_tv_dashboard` + `topStreaks`) |
+| `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks and top 5 visitors this week (`get_tv_dashboard` + `topStreaks` / `topVisitorsThisWeek`) |
 | `/api/tv/live` | display / staff | The account's own access token + `tv:<gym id>` topic for the Realtime banner |
 | `/api/share-card` | members     | The member's own share card PNG (`next/og`), never cached; `?name=0` hides the name and photo |
 | `/api/photo/<photo_id>` | member / staff / TV | A profile photo (`get_member_photo`); 404 for anyone else; private immutable cache |
@@ -191,6 +191,16 @@ plan doc in the same PR.
   screens only, else initials): home, `/profile`, `/admin` list, TV banner
   (`photo` in the `tv_notify` payload, 5-arg form) and top streaks (`photo` in
   `get_tv_dashboard` streakers), and the share card (photo on the right of the badge, name and week line).
+
+## TV top visitors (before soft launch)
+
+- `/tv` shows "Top visitors this week" beside "Top streaks": counted days in
+  the current Monday-to-Sunday Manila week, ties to whoever came most
+  recently, then name (`topVisitorsThisWeek()` in `src/lib/rules/streak.ts`).
+  Opted-in members only, from the same `get_tv_dashboard()` days.
+- Each row shows photo, nickname, founding star and total XP. `xp` per
+  streaker comes from `get_tv_dashboard()` (migration
+  `20261210000000_tv_top_visitors.sql`); the TV hides XP if it is missing.
 
 ## Auth
 

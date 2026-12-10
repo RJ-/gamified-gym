@@ -618,6 +618,10 @@ select pg_temp.expect(
   (select jsonb_path_query_array(d, '$.streakers[*].founding') = '[true]'::jsonb
    from public.get_tv_dashboard() d),
   'the TV dashboard says which opted-in streakers are founders');
+select pg_temp.expect(
+  (select (d -> 'streakers' -> 0 ->> 'xp')::int >= 50
+   from public.get_tv_dashboard() d),
+  'the TV dashboard gives an opted-in streaker''s total XP');
 reset role;
 
 -- Profile photos ---------------------------------------------------------------------

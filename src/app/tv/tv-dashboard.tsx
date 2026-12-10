@@ -38,6 +38,49 @@ function Face({ photo, name, className }: { photo: string | null; name: string; 
   return <img className={className} src={photoUrl(photo)} alt="" onError={() => setBroken(true)} />;
 }
 
+interface BoardRow {
+  name: string;
+  founding: boolean;
+  photo: string | null;
+  score: string;
+  /** Small line under the name, e.g. "1,250 XP". */
+  sub?: string | null;
+}
+
+/** A top 5 list: photo, name, founding star, and the number on the right. */
+function Leaderboard({ title, rows, empty }: { title: string; rows: BoardRow[]; empty: string }) {
+  return (
+    <div className={`${styles.panel} ${styles.board}`}>
+      <p className={styles.label}>{title}</p>
+      {rows.length > 0 ? (
+        <ol className={styles.streaks}>
+          {rows.map((r, i) => (
+            <li key={`${r.name}-${i}`}>
+              <span className={styles.streakName}>
+                <Face photo={r.photo ?? null} name={r.name} className={styles.streakFace} />
+                <span className={styles.boardWho}>
+                  <span className={styles.boardName}>
+                    {r.name}
+                    {r.founding && (
+                      <span className={styles.foundingStar} title="Founding member" aria-label="Founding member">
+                        {" "}★
+                      </span>
+                    )}
+                  </span>
+                  {r.sub && <span className={styles.boardSub}>{r.sub}</span>}
+                </span>
+              </span>
+              <span className={styles.streakWeeks}>{r.score}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className={styles.small}>{empty}</p>
+      )}
+    </div>
+  );
+}
+
 function loadCached(): TvDashboardResponse | null {
   try {
     return JSON.parse(localStorage.getItem(STORE_KEY) ?? "null");
@@ -57,8 +100,8 @@ async function fetchLive(): Promise<TvLiveResponse | null> {
 
 /**
  * The TV's live side panel: welcome banner, today's count, the monthly goal
- * and top streaks. A scan reaches the TV through a private Realtime channel
- * within a second or two; if that channel is down, the panel refreshes every
+ * and two top 5 lists side by side (visitors this week, streaks). A scan
+ * reaches the TV through a private Realtime channel within a second or two; if that channel is down, the panel refreshes every
  * minute instead, and it keeps showing the last numbers when offline.
  */
 export function TvDashboard({ clock }: { clock: React.ReactNode }) {
@@ -231,29 +274,25 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
         )}
       </div>
 
-      <div className={styles.panel}>
-        <p className={styles.label}>Top streaks (weeks in a row)</p>
-        {dash && dash.topStreaks.length > 0 ? (
-          <ol className={styles.streaks}>
-            {dash.topStreaks.map((s, i) => (
-              <li key={`${s.name}-${i}`}>
-                <span className={styles.streakName}>
-                  <Face photo={s.photo ?? null} name={s.name} className={styles.streakFace} />
-                  {s.name}
-                  {s.founding && (
-                    <span className={styles.foundingStar} title="Founding member" aria-label="Founding member">
-                      {" "}★
-                    </span>
-                  )}
-                </span>
-                <span className={styles.streakWeeks}>🔥 {s.weeks}</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className={styles.small}>Hit your weekly target to get on this list. Turn on “Show me on the TV” in your profile.</p>
-        )}
+      <div className={styles.boards}>
+        <Leaderboard
+          title="Top visitors this week"
+          rows={(dash?.topVisitors ?? []).map((v) => ({
+            ...v,
+            score: `✅ ${v.visits}`,
+            sub: typeof v.xp === "number" ? `${v.xp.toLocaleString("en-PH")} XP` : null,
+          }))}
+          empty="Check in this week to get on this list."
+        />
+        <Leaderboard
+          title="Top streaks (weeks)"
+          rows={(dash?.topStreaks ?? []).map((s) => ({ ...s, score: `🔥 ${s.weeks}` }))}
+          empty="Hit your weekly target to get on this list."
+        />
       </div>
+      {dash && dash.topStreaks.length === 0 && (dash.topVisitors ?? []).length === 0 && (
+        <p className={styles.small}>Want your name here? Turn on “Show me on the TV” in your profile.</p>
+      )}
     </section>
   );
 }

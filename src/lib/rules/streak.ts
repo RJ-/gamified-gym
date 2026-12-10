@@ -107,6 +107,8 @@ export interface TvStreaker {
   founding?: boolean;
   /** Their profile photo id, if they added one. */
   photo?: string | null;
+  /** Their total XP, when the database sent it. */
+  xp?: number | null;
   weeklyTarget: number;
   joinedAt: Date;
   /** Counted, non-voided check-in days (YYYY-MM-DD, Manila). */
@@ -140,6 +142,35 @@ export function topStreaks(input: {
     .filter((s) => s.weeks > 0)
     .sort((a, b) => b.weeks - a.weeks || a.name.localeCompare(b.name))
     .slice(0, Math.max(0, input.limit));
+}
+
+/**
+ * Top visitors this week for the TV: counted days in the current Manila week
+ * (Monday to Sunday), most first. Ties go to whoever came most recently, then
+ * by name. Members with no visit this week are left out.
+ */
+export function topVisitorsThisWeek(input: {
+  members: readonly Pick<TvStreaker, "name" | "founding" | "photo" | "xp" | "days">[];
+  now: Date;
+  limit: number;
+}): { name: string; visits: number; founding: boolean; photo: string | null; xp: number | null }[] {
+  const week = weekKey(input.now);
+  return input.members
+    .map((m) => {
+      const days = [...new Set(m.days.filter((d) => weekKeyOfDay(d) === week))].sort();
+      return {
+        name: m.name,
+        founding: m.founding === true,
+        photo: m.photo ?? null,
+        xp: typeof m.xp === "number" ? m.xp : null,
+        visits: days.length,
+        last: days.at(-1) ?? "",
+      };
+    })
+    .filter((v) => v.visits > 0)
+    .sort((a, b) => b.visits - a.visits || b.last.localeCompare(a.last) || a.name.localeCompare(b.name))
+    .slice(0, Math.max(0, input.limit))
+    .map(({ name, visits, founding, photo, xp }) => ({ name, visits, founding, photo, xp }));
 }
 
 /** The shared monthly goal bar: percent filled (0 to 100) and whether it's met. */
