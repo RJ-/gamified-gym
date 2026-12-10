@@ -195,7 +195,7 @@ plan doc in the same PR.
 
 ## TV top visitors (before soft launch)
 
-- `/tv` shows "Top visitors this week" beside "Top streaks": counted days in
+- `/tv` shows "Top streaks" (left) beside "Top visitors this week" (right, 💪 visits, no rank numbers): counted days in
   the current Monday-to-Sunday Manila week, ties to whoever came most
   recently, then name (`topVisitorsThisWeek()` in `src/lib/rules/streak.ts`).
   Opted-in members only, from the same `get_tv_dashboard()` days.

@@ -56,7 +56,6 @@ function Leaderboard({ title, rows, empty }: { title: string; rows: BoardRow[]; 
         <ol className={styles.streaks}>
           {rows.map((r, i) => (
             <li key={`${r.name}-${i}`}>
-              <span className={styles.boardRank}>{i + 1}.</span>
               <span className={styles.streakName}>
                 <Face photo={r.photo ?? null} name={r.name} className={styles.streakFace} />
                 <span className={styles.boardWho}>
@@ -101,7 +100,7 @@ async function fetchLive(): Promise<TvLiveResponse | null> {
 
 /**
  * The TV's live side panel: welcome banner, today's count and two top 5
- * lists side by side (visitors this week, streaks). A scan
+ * lists side by side (streaks, visitors this week). A scan
  * reaches the TV through a private Realtime channel within a second or two; if that channel is down, the panel refreshes every
  * minute instead, and it keeps showing the last numbers when offline.
  */
@@ -257,18 +256,18 @@ export function TvDashboard({ clock }: { clock: React.ReactNode }) {
 
       <div className={styles.boards}>
         <Leaderboard
-          title="Top visitors this week"
-          rows={(dash?.topVisitors ?? []).map((v) => ({
-            ...v,
-            score: `✅ ${v.visits}`,
-            sub: typeof v.xp === "number" ? `${v.xp.toLocaleString("en-PH")} XP` : null,
-          }))}
-          empty="Check in this week to get on this list."
-        />
-        <Leaderboard
           title="Top streaks (weeks)"
           rows={(dash?.topStreaks ?? []).map((s) => ({ ...s, score: `🔥 ${s.weeks}` }))}
           empty="Hit your weekly target to get on this list."
+        />
+        <Leaderboard
+          title="Top visitors this week"
+          rows={(dash?.topVisitors ?? []).map((v) => ({
+            ...v,
+            score: `💪 ${v.visits}`,
+            sub: typeof v.xp === "number" ? `${v.xp.toLocaleString("en-PH")} XP` : null,
+          }))}
+          empty="Check in this week to get on this list."
         />
       </div>
       {dash && dash.topStreaks.length === 0 && (dash.topVisitors ?? []).length === 0 && (

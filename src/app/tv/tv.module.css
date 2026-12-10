@@ -299,12 +299,6 @@
   margin-bottom: 0.8vh;
 }
 
-.boardRank {
-  flex: none;
-  width: 2.6vh;
-  color: var(--muted);
-}
-
 .board .streakName {
   flex: 1;
   min-width: 0;
