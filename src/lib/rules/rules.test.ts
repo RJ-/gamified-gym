@@ -8,8 +8,8 @@ import {
   dayKey,
   decideCheckIn,
   levelFor,
-  monthlyGoalProgress,
   topStreaks,
+  topVisitorsThisWeek,
   voidAdjustments,
   monthKey,
   totalXp,
@@ -450,15 +450,40 @@ describe("topStreaks: the TV's top streaks list", () => {
   });
 });
 
-describe("monthlyGoalProgress", () => {
-  it.each([
-    [0, 0, 0, false],
-    [50, 0, 0, false],
-    [0, 400, 0, false],
-    [199, 400, 49, false],
-    [400, 400, 100, true],
-    [520, 400, 100, true],
-  ])("%i of %i visits = %i%%", (visits, goal, percent, met) => {
-    expect(monthlyGoalProgress(visits, goal)).toEqual({ percent, met });
+describe("topVisitorsThisWeek: the TV's weekly visitors list", () => {
+  const now = mnl("2026-11-27T18:00:00"); // Fri of the week of MON
+
+  it("counts only this Manila week, ranks by visits, then most recent, then name", () => {
+    expect(
+      topVisitorsThisWeek({
+        now,
+        limit: 5,
+        members: [
+          { name: "Old", days: ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-22"] }, // last week, Sunday included
+          { name: "Amy", photo: "p-amy", xp: 1250, days: ["2026-11-23", "2026-11-24"] },
+          { name: "Bo", founding: true, days: ["2026-11-20", "2026-11-23", "2026-11-25", "2026-11-27"] },
+          { name: "Cy", days: ["2026-11-24", "2026-11-26"] },
+          { name: "Al", days: ["2026-11-23", "2026-11-24"] },
+        ],
+      }),
+    ).toEqual([
+      { name: "Bo", visits: 3, founding: true, photo: null, xp: null },
+      { name: "Cy", visits: 2, founding: false, photo: null, xp: null }, // came Thu
+      { name: "Al", visits: 2, founding: false, photo: null, xp: null }, // Tue, then by name
+      { name: "Amy", visits: 2, founding: false, photo: "p-amy", xp: 1250 },
+    ]);
+  });
+
+  it("starts fresh at Monday 00:00 Manila and keeps Sunday 11:59 PM in the old week", () => {
+    const members = [{ name: "Amy", days: ["2026-11-29"] }];
+    expect(topVisitorsThisWeek({ now: mnl("2026-11-29T23:59:59"), limit: 5, members })).toHaveLength(1);
+    expect(topVisitorsThisWeek({ now: mnl("2026-11-30T00:00:00"), limit: 5, members })).toEqual([]);
+  });
+
+  it("counts a day once and keeps to the limit", () => {
+    const members = Array.from({ length: 7 }, (_, i) => ({ name: `M${i}`, days: ["2026-11-23", "2026-11-23"] }));
+    const top = topVisitorsThisWeek({ now, limit: 5, members });
+    expect(top).toHaveLength(5);
+    expect(top[0].visits).toBe(1);
   });
 });

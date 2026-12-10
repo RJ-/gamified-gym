@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getViewer, isStaff, type Member } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
-import { addWeeks, dayKey, monthKey, weekKey } from "@/lib/rules/time";
-import { CheckInList, ClosureWeeks, FoundingCutoff, MonthlyGoalForm, type CheckInRow, type ClosureRow } from "./admin-tools";
+import { addWeeks, dayKey, weekKey } from "@/lib/rules/time";
+import { CheckInList, ClosureWeeks, FoundingCutoff, type CheckInRow, type ClosureRow } from "./admin-tools";
 import { foundingWindow } from "@/lib/founding";
 import { lastSevenDays, trialSummary, type FailureOutcome, type TrialCheckIn } from "@/lib/trial";
 import { MemberList } from "./member-list";
@@ -52,7 +52,7 @@ async function Admin() {
   const me = viewer.member!; // isStaff() checked it
   const isAdmin = me.role === "admin";
   const week = lastSevenDays(now);
-  const [{ data, error }, todayRes, recentRes, gymRes, monthRes, closuresRes, weekRes, failRes] = await Promise.all([
+  const [{ data, error }, todayRes, recentRes, gymRes, closuresRes, weekRes, failRes] = await Promise.all([
     viewer.supabase
       .from("members")
       .select("id, full_name, nickname, role, status, founding_member, photo_id, created_at")
@@ -69,13 +69,7 @@ async function Admin() {
       .gte("day_key", since)
       .order("checked_in_at", { ascending: false })
       .limit(200),
-    viewer.supabase.from("gyms").select("monthly_visit_goal, founding_until").eq("id", me.gym_id).maybeSingle(),
-    viewer.supabase
-      .from("check_ins")
-      .select("id", { count: "exact", head: true })
-      .gte("day_key", `${monthKey(now)}-01`)
-      .eq("counted", true)
-      .is("voided_at", null),
+    viewer.supabase.from("gyms").select("founding_until").eq("id", me.gym_id).maybeSingle(),
     viewer.supabase
       .from("closure_weeks")
       .select("week_start, reason")
@@ -117,7 +111,6 @@ async function Admin() {
           now,
         })}
       />
-      <MonthlyGoalForm goal={gymRes.data?.monthly_visit_goal ?? 0} monthCount={monthRes.count ?? 0} />
       {isAdmin && <ClosureWeeks rows={(closuresRes.data ?? []) as ClosureRow[]} />}
       {isAdmin && <FoundingCutoff lastDay={founding.lastDay} open={founding.open} founders={founders} />}
     </>

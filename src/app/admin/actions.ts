@@ -94,20 +94,6 @@ export async function voidCheckIn(checkInId: string, reason: string): Promise<Ac
   return { ok: true, message: removed > 0 ? `Voided. ${removed} XP taken back.` : "Voided." };
 }
 
-export async function setMonthlyGoal(goal: number): Promise<ActionResult> {
-  const viewer = await getViewer();
-  if (viewer.kind !== "signed_in" || !isStaff(viewer.member)) {
-    return { ok: false, message: "Staff only." };
-  }
-  if (!Number.isInteger(goal) || goal < 0 || goal > 100_000) {
-    return { ok: false, message: "Enter a whole number from 0 to 100,000." };
-  }
-  const { error } = await viewer.supabase.rpc("set_monthly_goal", { p_goal: goal });
-  if (error) return { ok: false, message: friendlyDbError(error) };
-  refresh();
-  return { ok: true, message: "Saved. The TV shows it within a few seconds." };
-}
-
 /** Mark (or unmark) the Monday-to-Sunday week that contains `day`. */
 export async function setClosureWeek(day: string, closed: boolean, reason: string): Promise<ActionResult> {
   const viewer = await getViewer();

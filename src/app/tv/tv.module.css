@@ -45,7 +45,7 @@
 .side {
   display: flex;
   flex-direction: column;
-  gap: 2.5vh;
+  gap: 2vh;
 }
 
 .clock {
@@ -147,6 +147,8 @@
 }
 
 .todayPanel {
+  padding-top: 1.8vh;
+  padding-bottom: 1.8vh;
   display: flex;
   align-items: baseline;
   gap: 1.5vw;
@@ -184,24 +186,6 @@
   font-size: 3vh;
   font-weight: 400;
   color: var(--muted);
-}
-
-.goalText {
-  font-size: 3.4vh;
-  margin-bottom: 1.2vh !important;
-}
-
-.goalBar {
-  height: 3vh;
-  border-radius: 1.5vh;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.goalBar > div {
-  height: 100%;
-  background: var(--accent);
-  transition: width 1s ease;
 }
 
 .streaks {
@@ -287,4 +271,79 @@
   width: 11vh;
   height: 11vh;
   margin: -1vh auto;
+}
+
+/* Two top 5 lists side by side: visitors this week and streaks. */
+.boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5vw;
+}
+
+.board {
+  padding: 1.6vh 1vw;
+  min-width: 0;
+}
+
+.board .streaks {
+  list-style: none;
+  padding-left: 0;
+  font-size: 3vh;
+  line-height: 1.25;
+}
+
+.board .streaks li {
+  display: flex;
+  align-items: center;
+  gap: 0.4vw;
+  margin-bottom: 0.8vh;
+}
+
+.board .streakName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.board .streakFace {
+  width: 5vh;
+  height: 5vh;
+  margin-right: 0.6vw;
+}
+
+.boardWho {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.05;
+}
+
+.boardLine {
+  display: flex;
+  min-width: 0;
+}
+
+.boardLine .foundingStar {
+  flex: none;
+  margin-left: 0.3vw;
+}
+
+.boardName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boardSub {
+  font-size: 2.2vh;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.board .streakWeeks {
+  flex: none;
+  margin-left: 0;
+  font-weight: 700;
 }

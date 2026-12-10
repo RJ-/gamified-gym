@@ -27,8 +27,8 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | Route    | Who            | Purpose |
 |----------|----------------|---------|
 | `/`      | members        | Sign in (Google), Scan to check in, "2 of 3 this week", streak, XP, level, nickname, TV opt-in |
-| `/tv`    | display account| Rotating 30 s QR, welcome banner (opt-in), today's count, monthly goal bar, top streaks |
-| `/admin` | staff / admin  | Approve sign-ups, deactivate, manual check-in, void check-in, monthly goal, closure weeks |
+| `/tv`    | display account| Rotating 30 s QR, welcome banner (opt-in), today's count, top 5 visitors this week, top streaks |
+| `/admin` | staff / admin  | Approve sign-ups, deactivate, manual check-in, void check-in, closure weeks |
 | `/c`     | members        | Where the TV's QR points (`/c#<code>`): a phone camera app opens it; sends or saves the scan |
 | `/login` | anyone         | Continue with Google |
 | `/profile` | members      | Nickname, TV opt-in, sign out, delete account |
@@ -38,7 +38,7 @@ Plan" (Claude Doc, https://claude.ai/artifact/1pCttFVxRMpEBVUALeswfL).
 | `/api/health` | anyone    | Setup check: Supabase keys set and schema applied. Reveals no data |
 | `/api/check-in` | members | POST a scanned code (`check_in_with_code`); used live and by the offline queue |
 | `/api/tv/secrets` | display / staff | Today's and tomorrow's TV day secrets (`get_tv_secrets`) |
-| `/api/tv/dashboard` | display / staff | TV numbers: today, month vs goal, top 5 streaks (`get_tv_dashboard` + `topStreaks`) |
+| `/api/tv/dashboard` | display / staff | TV numbers: today, top 5 streaks and top 5 visitors this week (`get_tv_dashboard` + `topStreaks` / `topVisitorsThisWeek`) |
 | `/api/tv/live` | display / staff | The account's own access token + `tv:<gym id>` topic for the Realtime banner |
 | `/api/share-card` | members     | The member's own share card PNG (`next/og`), never cached; `?name=0` hides the name and photo |
 | `/api/photo/<photo_id>` | member / staff / TV | A profile photo (`get_member_photo`); 404 for anyone else; private immutable cache |
@@ -132,7 +132,8 @@ plan doc in the same PR.
   gym listen. Both are skipped on plain Postgres (CI stubs `realtime.send`).
 - The browser gets a token only on `/tv` (from `/api/tv/live`, display or
   staff accounts) for Realtime; it polls every 5 min (1 min if not live).
-- Monthly goal: staff (`set_monthly_goal`). Closure weeks: admin only
+- Monthly goal: removed from the TV and `/admin` (owner, 2026-12-10);
+  `set_monthly_goal` and the column stay in the database, unused. Closure weeks: admin only
   (`set_closure_week`, any day snaps to its Monday).
 
 ## Staff trial + backups (week 6)
@@ -191,6 +192,16 @@ plan doc in the same PR.
   screens only, else initials): home, `/profile`, `/admin` list, TV banner
   (`photo` in the `tv_notify` payload, 5-arg form) and top streaks (`photo` in
   `get_tv_dashboard` streakers), and the share card (photo on the right of the badge, name and week line).
+
+## TV top visitors (before soft launch)
+
+- `/tv` shows "Top streaks" (left) beside "Top visitors this week" (right, 💪 visits, no rank numbers): counted days in
+  the current Monday-to-Sunday Manila week, ties to whoever came most
+  recently, then name (`topVisitorsThisWeek()` in `src/lib/rules/streak.ts`).
+  Opted-in members only, from the same `get_tv_dashboard()` days.
+- Each row shows photo, nickname, founding star and total XP. `xp` per
+  streaker comes from `get_tv_dashboard()` (migration
+  `20261210000000_tv_top_visitors.sql`); the TV hides XP if it is missing.
 
 ## Auth
 
