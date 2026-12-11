@@ -1,11 +1,15 @@
 import type { NextConfig } from "next";
 
-// Basic browser protections for every page. No Content-Security-Policy yet:
+// Basic browser protections for every page. No script-src policy yet:
 // Next.js inline scripts would need nonces, which turn off static rendering.
+// React escapes every name we show, and there is no dangerouslySetInnerHTML.
 const securityHeaders = [
   // Nobody can frame the app (stops "click Approve" tricks from another site).
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  // No plugins, and an injected <base> tag can't point our links elsewhere.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+  // Other sites can't keep a handle on our window (we sign in by redirect, not popup).
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Camera only for this site (QR scanning).

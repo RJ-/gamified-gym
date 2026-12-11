@@ -733,6 +733,54 @@ select public.set_my_photo('image/jpeg', pg_temp.fake_image('ffd8ffe0'));
 reset role;
 select pg_temp.expect((select count(*) = 1 from public.member_photos), 'one photo row per member');
 
+-- Security hardening (2026-12-11) ---------------------------------------------------
+-- Extra QR scans are capped at 5 a day per member; counted ones never are.
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select bool_and(public.check_in_with_code(:'code_now', gen_random_uuid()) ->> 'outcome' = 'already_counted')
+   from generate_series(1, 10)),
+  'ten more scans today all answer already_counted');
+reset role;
+select pg_temp.expect(
+  (select count(*) = 5 from public.check_ins
+   where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and method = 'qr' and not counted
+     and day_key = (now() at time zone 'Asia/Manila')::date),
+  'but only 5 extra QR scans a day are saved');
+select pg_temp.expect(
+  (select count(*) = 1 from public.check_ins
+   where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and counted and voided_at is null
+     and day_key = (now() at time zone 'Asia/Manila')::date),
+  'still one counted check-in today');
+
+-- Failed scans: at most 20 logged per member per hour.
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect(
+  (select bool_and(public.check_in_with_code('hello', gen_random_uuid()) ->> 'outcome' = 'invalid_code')
+   from generate_series(1, 30)),
+  'thirty bad scans all answer invalid_code');
+reset role;
+select pg_temp.expect(
+  (select count(*) = 20 from public.scan_failures
+   where member_id = 'bbbbbbbb-0000-0000-0000-000000000000' and created_at > now() - interval '1 hour'),
+  'but only 20 an hour are logged');
+
+-- Names: no angle brackets or invisible direction-changing characters.
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.update_my_profile('x', E'abc‮dcb', true) $$,
+  'a nickname with a right-to-left override');
+select pg_temp.expect_error($$ select public.update_my_profile('x', 'Zero' || E'​' || 'Width', true) $$,
+  'a nickname with a zero-width space');
+select pg_temp.expect_error($$ select public.update_my_profile('x', '<b>hi</b>', true) $$,
+  'a nickname with angle brackets');
+select public.update_my_profile('x', 'Niño ''Boy'' Dela-Cruz', true);
+select pg_temp.expect(
+  (select nickname = 'Niño ''Boy'' Dela-Cruz' from public.members where id = auth.uid()),
+  'a normal Filipino nickname still saves');
+select pg_temp.act_as('eeeeeeee-0000-0000-0000-000000000000');
+select pg_temp.expect_error($$ select public.join_gym('<script>alert(1)</script>', null, false, 'v1') $$,
+  'joining with angle brackets in the full name');
+reset role;
+
 -- Account deletion -----------------------------------------------------------------
 -- Staff S approved A and recorded an adjustment; deleting S keeps those rows.
 reset role;

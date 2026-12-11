@@ -4,7 +4,8 @@ import { supabasePublicEnv } from "@/lib/config";
 
 /**
  * Setup check: open /api/health on a deployment to see whether the Supabase
- * keys are set and the week 1 migration has been applied. Reveals no data.
+ * keys are set, the schema is there and signed-out visitors can't read it.
+ * Reveals no data.
  */
 export async function GET() {
   await connection();
@@ -20,14 +21,21 @@ export async function GET() {
   const supabase = createClient(env.url, env.anonKey, {
     auth: { persistSession: false },
   });
-  // RLS hides every row from the anon key, so this only proves the table exists.
-  const { error } = await supabase.from("gyms").select("id", { head: true, count: "exact" });
-  if (error) {
+  // Signed out (the anon key) may not read gyms at all, so "permission denied"
+  // (42501) is the healthy answer: the table exists and is locked down.
+  const { error } = await supabase.from("gyms").select("id").limit(1);
+  if (!error) {
+    return Response.json({
+      ok: false,
+      supabase: "anon_can_read",
+      hint: "The signed-out key can read the gyms table. Run every file in supabase/migrations/ in order.",
+    });
+  }
+  if (error.code !== "42501") {
     return Response.json({
       ok: false,
       supabase: "schema_missing_or_unreachable",
       hint: "Run supabase/migrations/*.sql in the Supabase SQL editor.",
-      detail: error.message,
     });
   }
   return Response.json({ ok: true, supabase: "connected" });

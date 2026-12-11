@@ -203,6 +203,26 @@ plan doc in the same PR.
   streaker comes from `get_tv_dashboard()` (migration
   `20261210000000_tv_top_visitors.sql`); the TV hides XP if it is missing.
 
+## Security hardening (pre-launch audit, 2026-12-11)
+
+- Migration `20261211000000_security_hardening.sql`: `check_in_with_code`
+  logs at most 20 failed scans per member per hour; `record_check_in` saves
+  (and sends to the TV) at most 5 extra (not counted) QR scans per member per
+  Manila day, later ones answer `already_counted` and change nothing. Counted
+  and manual check-ins are never capped. `members` rejects `<`, `>`, zero-width
+  and bidi-control characters in names (NOT VALID: new rows and edits only).
+- `/api/health` treats "permission denied" (42501) for anon as healthy: anon
+  must never read tables. A 200 from anon means a grant leaked.
+- CSP is `frame-ancestors 'none'; object-src 'none'; base-uri 'self'` plus
+  COOP same-origin. No `script-src` (would need nonces). Don't add
+  `form-action`: Google sign-in redirects after a form post.
+- Backup workflow: actions pinned to commit SHAs, DB password masked, no row
+  counts in the public log.
+- Known, accepted: a TV code works for 24 h (offline scans), so a code shared
+  in a chat can check someone in from home; staff void those. The TV/staff
+  browser holds its own access token (for Realtime), so it can call
+  `get_tv_dashboard()` directly (2 years of opted-in members' visit days).
+
 ## Auth
 
 - Google sign-in only (the Email provider is turned off in Supabase), via

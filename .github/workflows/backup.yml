@@ -43,8 +43,15 @@ jobs:
             echo "::error::BACKUP_PASSPHRASE is too short; use at least 20 characters."
             exit 1
           fi
+          # The repo is public, so its logs are too. GitHub hides the whole
+          # secret; also hide the database password on its own, in case a tool
+          # prints the connection string in pieces.
+          db_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlsplit(os.environ["SUPABASE_DB_URL"]).password or ""))')
+          if [ -n "$db_password" ]; then echo "::add-mask::$db_password"; fi
 
-      - uses: supabase/setup-cli@v1
+      # Pinned to the exact commit that ran the first good backup (v1, 2026-12-08),
+      # so a changed tag can't run new code next to the database secret.
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: latest
 
@@ -69,7 +76,7 @@ jobs:
           rm "$name.tar.gz"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ steps.pack.outputs.name }}
           path: ${{ runner.temp }}/${{ steps.pack.outputs.name }}.tar.gz.gpg
@@ -89,9 +96,10 @@ jobs:
             --command 'SET session_replication_role = replica' \
             --file dump/data.sql \
             --dbname 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' > /dev/null
-          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -At \
-            -c "select 'members: ' || count(*) from public.members" \
-            -c "select 'check_ins: ' || count(*) from public.check_ins" \
-            -c "select 'xp_ledger: ' || count(*) from public.xp_ledger"
+          # Only says whether members came back; row counts stay out of the public log.
+          members=$(psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -At \
+            -c "select count(*) from public.members")
+          if [ "$members" -gt 0 ]; then echo "Restore check OK: members restored."; else
+            echo "::error::The restored backup has no members."; exit 1; fi
           supabase stop --workdir restore-check --no-backup
           rm -rf dump
