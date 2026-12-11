@@ -66,13 +66,18 @@ export default function PrivacyPage() {
       <p>
         You can see and change your nickname, photo and TV setting on your{" "}
         <Link href="/profile">profile</Link>, and delete your account there at any time. Deleting
-        removes your profile, photo, check-ins, streak and XP for good. For anything else, including a copy of your data or a
+        removes your profile, photo, check-ins, streak and XP from the app right away. A copy stays in
+        the gym&apos;s encrypted weekly backups for up to 90 days, then is gone for good. For anything else, including a copy of your data or a
         complaint, talk to the gym owner at the front desk. You can also contact the National
         Privacy Commission (privacy.gov.ph).
       </p>
 
       <h2>How long</h2>
-      <p>Until you delete your account, or the gym stops using this app.</p>
+      <p>
+        Until you delete your account, or the gym stops using this app. Encrypted backups are kept
+        for 90 days, and so is the record of a scan that didn&apos;t work (who and when, so staff can
+        fix the TV code).
+      </p>
 
       <nav className="nav">
         <Link href="/">Home</Link>

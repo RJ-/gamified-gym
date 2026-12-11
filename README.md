@@ -193,6 +193,15 @@ becomes a founding member; new sign-ups get the badge until the end of
 **Dec 31, 2026** (Manila). To change that date, open `/admin` >
 **Founding members** (admin account) and pick the last day.
 
+## Before soft launch: security hardening (2 minutes)
+
+In Supabase **SQL Editor**, paste and **Run**
+`supabase/migrations/20261211000000_security_hardening.sql`. Safe to run
+before or after merging (no app change depends on it). It caps how many
+failed or extra scans one account can save, and blocks hidden or `<` `>`
+characters in names. Then open `/api/health`: it should say
+`{"ok":true,"supabase":"connected"}`.
+
 ## Backups: restoring one
 
 Only needed if the database is lost. On a computer with `gpg` and `psql`:
